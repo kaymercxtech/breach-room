@@ -1,0 +1,19 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101217; color: #eceef2; }
+body { margin: 0; }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+.home { max-width: 460px; padding-top: 12vh; }
+header { position: sticky; top: 0; background: #101217; display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2b303b; }
+header strong { font-size: 1.8rem; color: #ff6b5e; font-variant-numeric: tabular-nums; }
+.columns { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.card { background: #191d25; border: 1px solid #2b303b; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+h3 { margin: 0 0 6px; font-size: 1rem; }
+video { width: 100%; border-radius: 8px; }
+button, input { font: inherit; border-radius: 8px; padding: 10px 14px; border: 1px solid #3a4150; }
+input { background: #191d25; color: inherit; margin-right: 8px; }
+button { background: #ff6b5e; color: #14100f; font-weight: 600; cursor: pointer; }
+button.option, button.picked { width: 100%; text-align: left; margin-top: 8px; font-weight: 400; background: #222733; color: inherit; }
+button.picked { border: 2px solid #ffb454; opacity: 1; }
+button:disabled { cursor: default; opacity: .55; }
+button.picked:disabled { opacity: 1; }
+.small { font-size: .85rem; color: #a6adbb; }
+a { color: #ffb454; }
