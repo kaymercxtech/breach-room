@@ -2,11 +2,16 @@ import { createRoot } from "react-dom/client";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import * as Sentry from "@sentry/react";
 import App from "./App";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/newsreader/400.css";
+import "@fontsource/newsreader/700.css";
 import "./style.css";
 
 // A Sentry DSN is a public, send-only address, so it is safe in the repo.
 const dsn = import.meta.env.VITE_SENTRY_DSN || (import.meta.env.PROD ? "https://a6e0323f2cb49f144c7ccca75cd2fdf7@o4512646111559680.ingest.us.sentry.io/4512646139346944" : undefined);
-if (dsn) Sentry.init({ dsn });
+if (dsn) Sentry.init({ dsn, integrations: [Sentry.browserTracingIntegration()], tracesSampleRate: 1 });
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 

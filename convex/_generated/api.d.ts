@@ -8,9 +8,7 @@
  * @module
  */
 
-import type * as clips from "../clips.js";
 import type * as game from "../game.js";
-import type * as hedra from "../hedra.js";
 import type * as scenario from "../scenario.js";
 
 import type {
@@ -20,9 +18,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  clips: typeof clips;
   game: typeof game;
-  hedra: typeof hedra;
   scenario: typeof scenario;
 }>;
 

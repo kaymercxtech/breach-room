@@ -3,11 +3,11 @@
 ## 22 December 2026
 - New project, written for Build Break with an AI coding assistant (Claude).
 - Convex: rooms, players, answers, server-held scenario and scoring.
-- Hedra: one-off action that generates character videos and stores them in Convex.
+- Hedra: wrote an action to generate character videos. Removed before it was ever run (see below).
 - Sentry: browser SDK, on when a DSN is set.
 - Tested on a local Convex backend: a full drill scores 100/100 and later events stay hidden until their time.
 - Deployed to Vercel with a Convex production backend. A full drill on the live site scored 100/100.
-- Still to do: run the Hedra generation with a real key.
 - Sentry is on in the live build; a test error arrived in the project.
+- Second pass: drawn talking characters using free browser voices (Hedra dropped), live team voting, story that speeds up as you decide, newspaper-style result, new opening screen, Sentry tracing. Two-player drill tested on a local backend: 100/100, no page errors.
 
 Live URL: https://breach-room-five.vercel.app

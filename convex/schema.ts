@@ -6,11 +6,19 @@ export default defineSchema({
     code: v.string(),
     startedAt: v.optional(v.number()),
     endedAt: v.optional(v.number()),
+    // How far the story has run ahead of the clock because the team decided early.
+    skipMs: v.optional(v.number()),
   }).index("by_code", ["code"]),
   players: defineTable({
     roomId: v.id("rooms"),
     name: v.string(),
     token: v.string(),
+  }).index("by_room", ["roomId"]),
+  votes: defineTable({
+    roomId: v.id("rooms"),
+    playerId: v.id("players"),
+    decisionId: v.string(),
+    optionId: v.string(),
   }).index("by_room", ["roomId"]),
   answers: defineTable({
     roomId: v.id("rooms"),
@@ -19,8 +27,4 @@ export default defineSchema({
     playerName: v.string(),
     at: v.number(),
   }).index("by_room", ["roomId"]),
-  clips: defineTable({
-    clipId: v.string(),
-    storageId: v.id("_storage"),
-  }).index("by_clipId", ["clipId"]),
 });
