@@ -6,6 +6,7 @@
 - Hedra: one-off action that generates character videos and stores them in Convex.
 - Sentry: browser SDK, on when a DSN is set.
 - Tested on a local Convex backend: a full drill scores 100/100 and later events stay hidden until their time.
-- Still to do: run the Hedra generation with a real key, set the Sentry DSN, deploy.
+- Deployed to Vercel with a Convex production backend. A full drill on the live site scored 100/100.
+- Still to do: run the Hedra generation with a real key, set the Sentry DSN.
 
-Live URL: (add after deploy)
+Live URL: https://breach-room-five.vercel.app
