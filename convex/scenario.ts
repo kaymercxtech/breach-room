@@ -18,7 +18,7 @@ export const evidence = [
   { id: "e1", at: 0, title: "Alert: large export", body: "02:14. The courier company that handles your deliveries (your operator) logged an export of 18,400 customer records from an account nobody recognises." },
   { id: "e2", at: 60, title: "Courier's email", body: "The courier writes: 'We think it may be nothing. We will confirm after our investigation in two or three weeks.'" },
   { id: "e3", at: 120, title: "What was in the file", body: "Names, email addresses, phone numbers, home addresses and order history. No payment card numbers." },
-  { id: "e4", at: 180, title: "IT update", body: "The unknown account is still active. Server logs are set to overwrite in 24 hours." },
+  { id: "e4", at: 180, title: "IT update", body: "A second unknown account has just tried to sign in. Server logs are set to overwrite in 24 hours." },
 ];
 
 export const decisions = [
