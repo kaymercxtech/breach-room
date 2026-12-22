@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import * as Sentry from "@sentry/react";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
@@ -20,5 +21,7 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 createRoot(document.getElementById("root")!).render(
   <Sentry.ErrorBoundary fallback={<main><p>Something broke. Reload the page.</p></main>}>
     <ConvexProvider client={convex}><App /></ConvexProvider>
+    {/* Counts visits only. Room codes and anything else after the address are dropped. */}
+    <Analytics beforeSend={(event) => ({ ...event, url: event.url.split(/[?#]/)[0] })} />
   </Sentry.ErrorBoundary>,
 );
