@@ -24,7 +24,7 @@ Without this the game still plays, with text messages only.
 Put your browser DSN in `VITE_SENTRY_DSN` (see `.env.example`).
 
 ## Put it online
-Import the GitHub repo into Vercel, add `CONVEX_DEPLOY_KEY` (from the Convex dashboard) and `VITE_SENTRY_DSN`, and set the build command to:
+Import the GitHub repo into Vercel and add `CONVEX_DEPLOY_KEY` (from the Convex dashboard) and `VITE_SENTRY_DSN`. `vercel.json` already sets this build command:
 
     npx convex deploy --cmd 'npm run build'
 
