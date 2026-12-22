@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
 import Duel, { Gauge } from "./Duel";
+import { Hacker, Rain } from "./Hacker";
 import Root from "./Root";
 import Face, { type Who } from "./Face";
 import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
@@ -13,7 +14,7 @@ type RoomId = State["scenario"];
 type Level = State["level"];
 
 const rooms: { id: RoomId; who: Who; name: string; title: string; blurb: string; how: string }[] = [
-  { id: "duel", who: "intruder", name: "the intruder", title: "Attack and defend", how: "Terminal, two sides, up to 12 minutes",
+  { id: "duel", who: "zanele", name: "Zanele", title: "Attack and defend", how: "Terminal, two sides, up to 12 minutes",
     blurb: "Pick a side on a simulated network. One team breaks in and hides. The other hunts them through the traces they really leave." },
   { id: "box", who: "kit", name: "Kit", title: "Zero to root", how: "Terminal, five flags, 20 to 35 minutes",
     blurb: "Start with nothing. Build your own setup, get one person to let you in, then climb from their account to the most protected machine they own." },
@@ -49,9 +50,17 @@ function Home() {
     createRoom({ scenario, level }).then((c) => (location.hash = c)).catch(fail);
   };
   return (
+    <>
+    <header className="hero">
+      <Rain />
+      <div>
+        <p className="name">Breach Room</p>
+        <h1>Pick the breach you think you could handle.</h1>
+        <p className="lead">Breach Room puts you inside a cyber attack, alone or with up to seven others. The phone rings, the clock runs, and at the end you see exactly what you did.</p>
+      </div>
+      <Hacker />
+    </header>
     <main className="home">
-      <h1>Pick the breach you think you could handle.</h1>
-      <p className="lead">Breach Room puts you inside a cyber attack, alone or with up to seven others. The phone rings, the clock runs, and at the end you see exactly what you did.</p>
 
       <fieldset className="levels">
         <legend>How hard?</legend>
@@ -82,6 +91,7 @@ function Home() {
       <p className="small">The companies and people are made up, and their voices are computer-made. The network is simulated, so nothing you type reaches a real computer. Training, not legal advice.</p>
       <p className="credit">Created by Kaymerc X</p>
     </main>
+    </>
   );
 }
 
