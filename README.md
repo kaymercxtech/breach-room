@@ -21,10 +21,10 @@ Costs money from your Hedra API wallet: about $0.16 per second of video, so roug
 Without this the game still plays, with text messages only.
 
 ## Sentry
-Put your browser DSN in `VITE_SENTRY_DSN` (see `.env.example`).
+The live build reports to the project DSN in `src/main.tsx`. Set `VITE_SENTRY_DSN` to use your own.
 
 ## Put it online
-Import the GitHub repo into Vercel and add `CONVEX_DEPLOY_KEY` (from the Convex dashboard) and `VITE_SENTRY_DSN`. `vercel.json` already sets this build command:
+Import the GitHub repo into Vercel and add `CONVEX_DEPLOY_KEY` (from the Convex dashboard). `vercel.json` already sets this build command:
 
     npx convex deploy --cmd 'npm run build'
 

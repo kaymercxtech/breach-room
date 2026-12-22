@@ -4,7 +4,8 @@ import * as Sentry from "@sentry/react";
 import App from "./App";
 import "./style.css";
 
-const dsn = import.meta.env.VITE_SENTRY_DSN;
+// A Sentry DSN is a public, send-only address, so it is safe in the repo.
+const dsn = import.meta.env.VITE_SENTRY_DSN || (import.meta.env.PROD ? "https://a6e0323f2cb49f144c7ccca75cd2fdf7@o4512646111559680.ingest.us.sentry.io/4512646139346944" : undefined);
 if (dsn) Sentry.init({ dsn });
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
