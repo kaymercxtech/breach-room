@@ -27,18 +27,21 @@ export function ping() {
 }
 
 const WOMEN = /female|samantha|karen|moira|tessa|serena|kate|zira|libby|sonia|leah/i;
-const MEN = /\bmale|daniel|alex|fred|george|ryan|luke|david|arthur/i;
+const MEN = /\bmale|daniel|alex|george|ryan|luke|david|arthur/i;
+const BETTER = /natural|premium|enhanced|neural|google/i;
 
 export function say(text: string, who: "customer" | "journalist", onChange: (talking: boolean) => void) {
   const synth = speech();
   if (!synth) return;
   const u = new SpeechSynthesisUtterance(text);
   const english = synth.getVoices().filter((v) => v.lang.startsWith("en"));
-  const voice = english.find((v) => (who === "customer" ? WOMEN : MEN).test(v.name)) ?? english[0];
+  const fits = english.filter((v) => (who === "customer" ? WOMEN : MEN).test(v.name));
+  const voice = fits.find((v) => BETTER.test(v.name)) ?? fits[0] ?? english.find((v) => v.default) ?? english[0];
   if (voice) u.voice = voice;
   u.pitch = who === "customer" ? 1.15 : 0.85;
   u.onstart = () => onChange(true);
   u.onend = u.onerror = () => onChange(false);
+  synth.cancel(); // the newest caller talks now, not after the older ones
   synth.speak(u);
 }
 
