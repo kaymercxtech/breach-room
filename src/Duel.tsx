@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { api } from "../convex/_generated/api";
+import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
+import { unlockSound } from "./sound";
+
+type View = NonNullable<FunctionReturnType<typeof api.duel.view>>;
+
+const words = {
+  red: ["nmap", "staff", "phish", "spray", "ssh", "creds", "door", "connect", "relay", "wipe", "copy", "loot"],
+  blue: ["status", "logs", "grep", "ps", "netflow", "who", "block", "reset", "kill", "isolate", "rebuild", "trap"],
+};
+const quick = { red: ["nmap", "staff", "loot"], blue: ["status", "netflow", "grep accepted", "who"] };
+
+export default function Duel({ code, left, players }: { code: string; left: number; players: { name: string; side: string | null }[] }) {
+  const view = useQuery(api.duel.view, { code, token });
+  if (!view) return <main><p>Connecting…</p></main>;
+  return view.report ? <DuelReport view={view} report={view.report} players={players} /> : <Desktop code={code} left={left} view={view} players={players} />;
+}
+
+function Desktop({ code, left, view, players }: { code: string; left: number; view: View; players: { name: string; side: string | null }[] }) {
+  const send = useMutation(api.duel.command);
+  const { sound, talking, toggle, replay } = useCalls(view.calls, view.lines.filter((l) => !l.by).map((l) => l.id));
+  const [line, setLine] = useState("");
+  const [past, setPast] = useState<string[]>([]);
+  const [at, setAt] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const red = view.side === "red";
+  const mates = players.filter((p) => (p.side ?? "blue") === view.side).map((p) => p.name);
+  const rivals = players.length - mates.length;
+
+  useEffect(() => { screen.current?.scrollTo(0, screen.current.scrollHeight); }, [view.lines.at(-1)?.id]); // the list is capped, so its length stops changing
+
+  const go = (text: string) => {
+    if (!text.trim()) return;
+    unlockSound();
+    setPast((p) => [...p, text]); setAt(past.length + 1); setLine("");
+    send({ code, token, line: text }).catch(fail);
+  };
+  const insert = (word: string) => { setLine((l) => (l && !/[\s@]$/.test(l) ? `${l} ${word}` : l + word)); input.current?.focus(); };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(past.length, at + (e.key === "ArrowUp" ? -1 : 1)));
+      setAt(next); setLine(past[next] ?? "");
+    } else if (e.key === "Tab" && line) {
+      const last = line.split(/[\s@]/).at(-1)!.toLowerCase();
+      const match = last && [...words[view.side], ...view.machines.map((m) => m.id), ...view.scripts].find((w) => w.startsWith(last));
+      if (match) { e.preventDefault(); setLine(line.slice(0, line.length - last.length) + match + " "); }
+    }
+  };
+  const prompt = red ? "redteam@field:~$" : "soc@shop:~$";
+
+  return (
+    <main className={`desk ${view.side}`}>
+      <header className="panel">
+        <strong className={left <= 60 ? "late" : ""} aria-label={`${left} seconds left`}>{clock(left)}</strong>
+        <span>{red ? "Attack: steal the customer database" : "Defend: find them and throw them out"}</span>
+        <button aria-pressed={sound} onClick={toggle}>Sound {sound ? "on" : "off"}</button>
+      </header>
+
+      <section className="window term" aria-label="Terminal">
+        <h2>Terminal: {mates.join(", ")}</h2>
+        <div className="screen" ref={screen} onClick={() => { if (!getSelection()?.toString()) input.current?.focus(); }}>
+          <pre className="plain">{red ? "Type help to see your tools. Whole team shares this screen.\nChain commands with ; or save them as a script." : "Type help to see your tools. Whole team shares this screen.\nStaff work here at night too, so not every sign-in is an attack."}</pre>
+          {view.lines.map((l) => (
+            <div key={l.id}>
+              {l.by && <p className="typed"><b>{mates.length > 1 ? `${l.by} ` : ""}{prompt}</b> {l.line}</p>}
+              <pre className={l.by ? l.kind : `${l.kind} news`}>{l.out}</pre>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); go(line); }}>
+          <label htmlFor="cmd">{prompt}</label>
+          <input id="cmd" ref={input} value={line} onChange={(e) => setLine(e.target.value)} onKeyDown={onKey}
+            autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={160} />
+          <button>Run</button>
+        </form>
+        <div className="chips">
+          {[...quick[view.side], "help", ...(view.level === "expert" ? [] : ["hint"]), ...view.scripts.map((s) => `sh ${s}`)].map((c) => (
+            <button key={c} onClick={() => go(c)}>{c}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="window" aria-label="Status">
+        <h2>{red ? "Progress" : "Your company"}</h2>
+        <div className="body">
+          {view.gauges.map((g) => <Gauge key={g.name} {...g} />)}
+          {view.facts.map((f) => <p key={f} className="fact">{f}</p>)}
+          <p className="fact">Against you: {rivals ? `${rivals} ${rivals === 1 ? "person" : "people"}` : `the computer, ${view.level}`}</p>
+        </div>
+      </section>
+
+      <section className="window" aria-label="Network">
+        <h2>Network</h2>
+        <div className="body">
+          {view.machines.length === 0 && <p className="fact">Nothing mapped yet. Run nmap.</p>}
+          <div className="net">
+            {view.machines.map((m) => (
+              <button key={m.id} className={m.label.replace(" ", "-")} onClick={() => insert(m.id)} title={`Add ${m.id} to your command`}>
+                <b>{m.id}</b><span>{m.ip}</span><span>{m.label || "not yours"}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="window calls" aria-label="Calls">
+        <h2>Calls</h2>
+        {[...view.calls].reverse().map((c) => <CallCard key={c.id} call={c} talking={talking === c.id} onReplay={() => replay(c.id)} />)}
+      </section>
+    </main>
+  );
+}
+
+export function Gauge({ name, value }: { name: string; value: number }) {
+  return (
+    <div className="gauge">
+      <span>{name}</span><b>{value}%</b>
+      <meter min={0} max={100} value={value} aria-label={name} />
+    </div>
+  );
+}
+
+function DuelReport({ view, report, players }: { view: View; report: NonNullable<View["report"]>; players: { name: string; side: string | null }[] }) {
+  const team = (side: string) => players.filter((p) => (p.side ?? "blue") === side).map((p) => p.name).join(", ") || `The computer, ${view.level}`;
+  const share = `Breach Room: I played ${view.side === "red" ? "attack" : "defence"} on ${view.level} and ${report.won ? "won" : "lost"}. ${report.copied}% of the database got out. Your turn: ${location.origin}`;
+  return (
+    <main className="report wide">
+      <h1>{report.won ? "You won." : "You lost."} {report.ending}</h1>
+      <p className="lead">{report.copied}% of the customer database got out. The company kept {report.uptime}% of its uptime. It took {clock(report.used)}.</p>
+      <p><CopyButton text={share} label="Copy result" done="Result copied" /><a className="again" href="#">Play again</a></p>
+      <h2>What really happened</h2>
+      <p>Both sides' moves, in order. See what the other side was doing while you were looking elsewhere.</p>
+      <div className="replay">
+        <h3 className="red">Attack: {team("red")}</h3>
+        <h3 className="blue">Defence: {team("blue")}</h3>
+        {report.events.map((e, i) => <p key={i} className={e.side}><time>{e.at}</time> {e.text}</p>)}
+      </div>
+    </main>
+  );
+}

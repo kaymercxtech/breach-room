@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as duel from "../duel.js";
 import type * as game from "../game.js";
 import type * as scenario from "../scenario.js";
+import type * as sim from "../sim.js";
 
 import type {
   ApiFromModules,
@@ -18,8 +20,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  duel: typeof duel;
   game: typeof game;
   scenario: typeof scenario;
+  sim: typeof sim;
 }>;
 
 /**

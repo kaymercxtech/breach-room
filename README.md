@@ -1,17 +1,22 @@
 # Breach Room
 
-A six-minute data-breach drill for one to eight people. Someone is downloading your customers. A customer and a journalist call in, your team votes on four decisions, and the drill ends on a newspaper front page about how you handled it. Based on South Africa's POPIA. A training game, not legal advice.
+Step inside a cyber attack, alone or with up to seven others. Pick a room and a level, and the phone starts ringing.
 
-## How it plays
-- Start a drill and send the room link to your team.
-- Everyone sees each other's votes live. A decision locks when all have voted, or when someone calls it.
-- Decide quickly and the story moves on; the six-minute clock keeps running.
-- Callers speak with your browser's built-in voices, so there is nothing to pay for.
+## The rooms
+- **Attack and defend**: two sides, one simulated network. Attackers map it, steal passwords, hop between machines and copy the customer database. Defenders hunt them through the log lines those moves really leave, among ordinary night-shift noise. Both sides have a shared terminal and can write scripts. The computer plays any empty side. Afterwards you see both sides' moves together.
+- **The boss on the line**: a faked voice wants R2.4 million before four.
+- **Boardroom crisis**: ransom, wages, regulator, share price. Every choice costs something.
+- **The leaked file**: a customer data leak under South Africa's POPIA.
+
+Three levels: guided, hard and expert.
+
+The network is text and numbers (`convex/sim.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 
 ## Stack
-- **Convex**: live rooms and votes, server-held scenario, clock and scoring
+- **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.
 - **Sentry**: browser error reporting and tracing
 - React, TypeScript, Vite; hosted on Vercel
+- Voices recorded once with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and shipped as small MP3 files
 
 ## Run it
 1. `npm install`

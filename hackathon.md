@@ -9,5 +9,7 @@
 - Deployed to Vercel with a Convex production backend. A full drill on the live site scored 100/100.
 - Sentry is on in the live build; a test error arrived in the project.
 - Second pass: drawn talking characters using free browser voices (Hedra dropped), live team voting, story that speeds up as you decide, newspaper-style result, new opening screen, Sentry tracing. Two-player drill tested on a local backend: 100/100, no page errors.
+- Third pass: four rooms and three levels. New attack-and-defend room on a simulated network, driven by Convex scheduled functions, with a computer opponent for either side and a replay of both sides at the end. Browser voices replaced by recorded Kokoro voices.
+- Checked the match balance by running hundreds of computer-against-computer games. Played every room on a local backend, including running out of time.
 
 Live URL: https://breach-room-five.vercel.app

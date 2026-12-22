@@ -1,26 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import * as Sentry from "@sentry/react";
 import { api } from "../convex/_generated/api";
-import Face from "./Face";
-import { hush, ping, say, unlockSound } from "./sound";
-
-function getToken() {
-  let t = sessionStorage.getItem("token");
-  if (!t) { t = crypto.randomUUID(); sessionStorage.setItem("token", t); }
-  return t;
-}
-const token = getToken();
-const fail = (e: unknown) => { Sentry.captureException(e); alert("That did not work. Please try again."); };
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+import Duel, { Gauge } from "./Duel";
+import Face, { type Who } from "./Face";
+import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
+import { hush, unlockSound } from "./sound";
 
 type State = NonNullable<FunctionReturnType<typeof api.game.state>>;
+type RoomId = State["scenario"];
+type Level = State["level"];
+
+const rooms: { id: RoomId; who: Who; name: string; title: string; blurb: string; how: string }[] = [
+  { id: "duel", who: "intruder", name: "the intruder", title: "Attack and defend", how: "Terminal, two sides, 7 minutes",
+    blurb: "Pick a side on a simulated network. One team breaks in and hides. The other hunts them through the traces they really leave." },
+  { id: "boss", who: "victor", name: "Victor", title: "The boss on the line", how: "Decisions, 6 minutes",
+    blurb: "Your boss calls and wants R2.4 million paid before four. It sounds exactly like him." },
+  { id: "board", who: "johan", name: "Johan", title: "Boardroom crisis", how: "Trade-offs, 6 minutes",
+    blurb: "You run a company held to ransom. Five decisions, and not one of them is free." },
+  { id: "leak", who: "naledi", name: "Naledi", title: "The leaked file", how: "Decisions, 6 minutes",
+    blurb: "18,400 customers' details are out, under South Africa's POPIA. A journalist already has the file." },
+];
+const levels: { id: Level; name: string; note: string }[] = [
+  { id: "guided", name: "Guided", note: "Hints, and a slower opponent." },
+  { id: "hard", name: "Hard", note: "Every option sounds reasonable. Clues are quieter." },
+  { id: "expert", name: "Expert", note: "No hints, a faster clock and a sharper opponent." },
+];
 
 export default function App() {
   const [code, setCode] = useState(location.hash.slice(1).toUpperCase());
   useEffect(() => {
-    const onHash = () => { hush(); setCode(location.hash.slice(1).toUpperCase()); };
+    const onHash = () => { hush(); setCode(location.hash.slice(1).toUpperCase()); scrollTo(0, 0); };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   }, []);
@@ -30,23 +40,43 @@ export default function App() {
 function Home() {
   const createRoom = useMutation(api.game.createRoom);
   const [join, setJoin] = useState("");
+  const [level, setLevel] = useState<Level>("hard");
+  const open = (scenario: RoomId) => {
+    unlockSound();
+    createRoom({ scenario, level }).then((c) => (location.hash = c)).catch(fail);
+  };
   return (
     <main className="home">
-      <div>
-        <p className="time">02:14</p>
-        <h1>Someone is downloading your customers.</h1>
-        <p className="lead">Breach Room is a data-breach drill for you and your team. Six minutes, four decisions, and a front page that says how you did.</p>
-        <button onClick={() => { unlockSound(); createRoom().then((c) => (location.hash = c)).catch(fail); }}>Start a drill</button>
-        <form className="joinbar" onSubmit={(e) => { e.preventDefault(); if (join.trim()) location.hash = join.trim(); }}>
-          <input aria-label="Room code" placeholder="Room code" value={join} onChange={(e) => setJoin(e.target.value.toUpperCase())} maxLength={5} />
-          <button className="quiet">Join a team</button>
-        </form>
-        <p className="small">The company and people are made up. A training game based on South Africa's POPIA, not legal advice.</p>
+      <h1>Pick the breach you think you could handle.</h1>
+      <p className="lead">Breach Room puts you inside a cyber attack, alone or with up to seven others. The phone rings, the clock runs, and at the end you see exactly what you did.</p>
+
+      <fieldset className="levels">
+        <legend>How hard?</legend>
+        {levels.map((l) => (
+          <label key={l.id}><input type="radio" name="level" checked={level === l.id} onChange={() => setLevel(l.id)} />{l.name}</label>
+        ))}
+        <p>{levels.find((l) => l.id === level)!.note}</p>
+      </fieldset>
+
+      <div className="rooms">
+        {rooms.map((r) => (
+          <article key={r.id} className={`door ${r.id}`}>
+            <Face who={r.who} name={r.name} talking={false} />
+            <div>
+              <h2>{r.title}</h2>
+              <p>{r.blurb}</p>
+              <p className="how">{r.how}</p>
+              <button onClick={() => open(r.id)}>Open this room<span className="hide">: {r.title}</span></button>
+            </div>
+          </article>
+        ))}
       </div>
-      <figure className="calling">
-        <Face who="customer" talking={false} />
-        <figcaption><strong>Naledi is calling</strong>"It was not from you. What is going on?"</figcaption>
-      </figure>
+
+      <form className="joinbar" onSubmit={(e) => { e.preventDefault(); if (join.trim()) { unlockSound(); location.hash = join.trim(); } }}>
+        <input aria-label="Room code" placeholder="Room code" value={join} onChange={(e) => setJoin(e.target.value.toUpperCase())} maxLength={5} />
+        <button className="quiet">Join a team</button>
+      </form>
+      <p className="small">The companies and people are made up, and their voices are computer-made. The network is simulated, so nothing you type reaches a real computer. Training, not legal advice.</p>
     </main>
   );
 }
@@ -55,7 +85,6 @@ function Room({ code }: { code: string }) {
   const [now, setNow] = useState(Date.now());
   const [tick, setTick] = useState(0);
   const [name, setName] = useState("");
-  const [copied, setCopied] = useState(false);
   const fresh = useQuery(api.game.state, { code, tick, token });
   // Each tick is a new subscription, so keep the last answer while the next one loads.
   const last = useRef(fresh);
@@ -63,6 +92,7 @@ function Room({ code }: { code: string }) {
   const data = last.current;
   const join = useMutation(api.game.join);
   const start = useMutation(api.game.start);
+  const pickSide = useMutation(api.game.pickSide);
 
   const startedAt = data?.startedAt ?? null;
   useEffect(() => {
@@ -75,10 +105,13 @@ function Room({ code }: { code: string }) {
 
   if (data === undefined) return <main><p>Loading…</p></main>;
   if (data === null) return <main><p>No room has the code {code}. <a href="#">Start again</a></p></main>;
+  const duel = data.scenario === "duel";
+  const level = levels.find((l) => l.id === data.level)!.name;
 
   if (!data.you) return (
     <main className="lobby">
-      <h1>Join room {code}</h1>
+      <h1>{data.title}</h1>
+      <p className="lead">Room {code}, {level.toLowerCase()}.</p>
       <form className="joinbar" onSubmit={(e) => { e.preventDefault(); unlockSound(); join({ code, name, token }).catch(fail); }}>
         <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={20} autoFocus />
         <button disabled={!name.trim()}>Join</button>
@@ -88,42 +121,39 @@ function Room({ code }: { code: string }) {
 
   if (!startedAt) return (
     <main className="lobby">
-      <h1>Room {code}</h1>
-      <p className="lead">Bring your team in before you raise the alarm. Up to eight can play, or go alone.</p>
-      <button className="quiet" onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied(true)).catch(fail)}>
-        {copied ? "Invite link copied" : "Copy invite link"}
+      <h1>{data.title}</h1>
+      <p className="lead">Room {code}, {level.toLowerCase()}. {duel ? "Any side without a player is run by the computer." : "Up to eight can play, or go alone."}</p>
+      <p><CopyButton text={location.href} label="Copy invite link" done="Invite link copied" /></p>
+      {duel ? (
+        <div className="sides">
+          {(["red", "blue"] as const).map((side) => (
+            <button key={side} className={`side ${side}`} aria-pressed={data.side === side} onClick={() => pickSide({ code, token, side }).catch(fail)}>
+              <b>{side === "red" ? "Attack" : "Defend"}</b>
+              <span>{side === "red" ? "You were hired to break in. Get the customer database out before anyone notices." : "Something is wrong tonight. Read the logs, find the intruder, keep the shop open."}</span>
+              <span className="members">{data.players.filter((p) => p.side === side).map((p) => p.name).join(", ") || "The computer"}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <ul className="team">{data.players.map((p) => <li key={p.name}>{p.name}{p.name === data.you && " (you)"}</li>)}</ul>
+      )}
+      {duel && data.players.some((p) => !p.side) && <p className="small">Still choosing: {data.players.filter((p) => !p.side).map((p) => p.name).join(", ")}</p>}
+      <button disabled={duel && data.players.some((p) => !p.side)} onClick={() => { unlockSound(); start({ code, token }).catch(fail); }}>
+        {duel ? "Start the match" : "Raise the alarm"}
       </button>
-      <ul className="team">{data.players.map((p) => <li key={p}>{p}{p === data.you && " (you)"}</li>)}</ul>
-      <button onClick={() => { unlockSound(); start({ code, token }).catch(fail); }}>Raise the alarm</button>
     </main>
   );
 
-  if (data.over) return <Report code={code} data={data} />;
-  return <Drill code={code} data={data} left={Math.min(data.durationMs / 1000, Math.max(0, Math.ceil((data.durationMs - (now - startedAt)) / 1000)))} />;
+  const left = Math.max(0, Math.min(data.durationMs / 1000, Math.ceil((data.durationMs - (now - startedAt)) / 1000)));
+  if (duel) return <Duel code={code} left={left} players={data.players} />;
+  if (data.report) return <Report code={code} data={data} report={data.report} />;
+  return <Drill code={code} data={data} left={left} />;
 }
 
 function Drill({ code, data, left }: { code: string; data: State; left: number }) {
   const vote = useMutation(api.game.vote);
   const lock = useMutation(api.game.lock);
-  const [sound, setSound] = useState(true);
-  const [talking, setTalking] = useState<string | null>(null);
-  const heard = useRef<Set<string> | null>(null);
-
-  const speak = (m: State["messages"][number]) =>
-    say(m.text, m.who, (on) => setTalking((t) => (on ? m.id : t === m.id ? null : t)));
-
-  // Ping for anything new, and read new callers aloud.
-  const ids = [...data.messages, ...data.evidence, ...data.decisions].map((x) => x.id).join();
-  useEffect(() => {
-    const first = !heard.current;
-    heard.current ??= new Set();
-    const added = ids.split(",").filter((id) => !heard.current!.has(id));
-    added.forEach((id) => heard.current!.add(id));
-    if (!sound || !added.length) return;
-    if (!first) ping();
-    data.messages.filter((m) => added.includes(m.id)).forEach(speak);
-  }, [ids]);
-  useEffect(() => () => void hush(), []);
+  const { sound, talking, toggle, replay } = useCalls(data.messages, [...data.evidence, ...data.decisions].map((x) => `${x.id}${x.title}`.replaceAll(",", "")));
 
   const open = data.decisions.filter((d) => !d.chosen);
   const locked = data.decisions.filter((d) => d.chosen);
@@ -133,28 +163,18 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
     <main className="drill">
       <header className={left <= 60 ? "bar urgent" : "bar"}>
         <strong aria-label={`${left} seconds left`}>{clock(left)}</strong>
-        <span>{locked.length} of 4 decided. {data.players.join(", ")}</span>
-        <button className="quiet" aria-pressed={sound} onClick={() => { if (sound) { hush(); setTalking(null); } else unlockSound(); setSound(!sound); }}>
-          Sound {sound ? "on" : "off"}
-        </button>
+        <span>{locked.length} of {data.steps} decided. {data.players.map((p) => p.name).join(", ")}</span>
+        <button className="quiet" aria-pressed={sound} onClick={toggle}>Sound {sound ? "on" : "off"}</button>
       </header>
 
       <section className="calls">
         <h2>Calls</h2>
         {data.messages.length === 0 && <p className="small">The phones are quiet. For now.</p>}
-        {[...data.messages].reverse().map((m) => (
-          <article className="call" key={m.id}>
-            <Face who={m.who} talking={talking === m.id} />
-            <div>
-              <h3>{m.name}, {m.role}</h3>
-              <p>{m.text}</p>
-              <button className="link" onClick={() => { unlockSound(); hush(); speak(m); }}>Play again</button>
-            </div>
-          </article>
-        ))}
+        {[...data.messages].reverse().map((m) => <CallCard key={m.id} call={m} talking={talking === m.id} onReplay={() => replay(m.id)} />)}
       </section>
 
       <section className="choices">
+        {data.meters && <div className="meters">{data.meters.map((m) => <Gauge key={m.name} {...m} />)}</div>}
         <h2>Your call</h2>
         {open.length === 0 && <p className="small">Nothing to decide yet. Read the evidence.</p>}
         {open.map((d) => (
@@ -173,7 +193,7 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
           </article>
         ))}
         {[...locked].reverse().map((d) => (
-          <p className="locked" key={d.id}><strong>{d.title}</strong> {d.options.find((o) => o.id === d.chosen!.optionId)!.label}</p>
+          <p className="locked" key={d.id}><strong>{d.title}</strong> {d.options.find((o) => o.id === d.chosen)!.label}</p>
         ))}
       </section>
 
@@ -187,44 +207,37 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
   );
 }
 
-function Report({ code, data }: { code: string; data: State }) {
-  const { score, story } = data.report!;
-  const headline = score === 100 ? "Shop contains data leak and tells customers fast"
-    : score >= 75 ? "Shop moves quickly on data leak, with gaps"
-    : score >= 40 ? "Questions mount over shop's handling of data leak"
-    : "18,400 exposed, and the shop kept quiet";
-  const verdict = score === 100 ? "Textbook response" : score >= 75 ? "Contained" : score >= 40 ? "Damaged but standing" : "Front-page scandal";
-  const [copied, setCopied] = useState(false);
-  const share = `Breach Room: we scored ${score}/100 (${verdict}). Can your team do better? ${location.origin}`;
-
+function Report({ code, data, report }: { code: string; data: State; report: NonNullable<State["report"]> }) {
+  const share = `Breach Room, ${data.title} (${data.level}): we scored ${report.score}/100. ${report.verdict}. Can your team do better? ${location.origin}`;
   return (
     <main className="report">
       <article className="paper">
         <p className="masthead">The Daily Ledger</p>
-        <h1>{headline}</h1>
-        {story.map((line) => <p key={line}>{line}</p>)}
+        <h1>{report.headline}</h1>
+        {report.story.map((line) => <p key={line}>{line}</p>)}
       </article>
 
       <section className="score">
-        <h2><strong>{score}/100</strong> {verdict}</h2>
-        <p className="small">Room {code}. {data.players.join(", ")}. Time used {clock(Math.round(data.usedMs / 1000))}.</p>
-        <button onClick={() => navigator.clipboard.writeText(share).then(() => setCopied(true)).catch(fail)}>{copied ? "Result copied" : "Copy result"}</button>
-        <a className="again" href="#">Run another drill</a>
+        <h2><strong>{report.score}/100</strong> {report.verdict}</h2>
+        <p className="small">Room {code}. {data.players.map((p) => p.name).join(", ")}. Time used {clock(Math.round(data.usedMs / 1000))}.</p>
+        {data.meters && <div className="meters">{data.meters.map((m) => <Gauge key={m.name} {...m} />)}</div>}
+        {data.meters && <p className="small">Half your score is your weakest meter. The other half is the average.</p>}
+        <CopyButton text={share} label="Copy result" done="Result copied" />
+        <a className="again" href="#">Try another room</a>
       </section>
 
+      {report.twist && <p className="twist">{report.twist}</p>}
+
       <section>
-        <h2>What POPIA asks of you</h2>
-        {data.decisions.map((d) => {
-          const best = d.options.find((o) => o.result!.points === 25)!;
-          const mine = d.options.find((o) => o.id === d.chosen?.optionId);
-          return (
-            <article className={mine === best ? "review good" : "review"} key={d.id}>
-              <h3>{d.title} <span>{mine?.result!.points ?? 0} of 25</span></h3>
-              <p>{mine ? `You chose: ${mine.label}. ${mine.result!.why}` : "Not locked in before time ran out."}</p>
-              {mine !== best && <p>Better: {best.label}. {best.result!.why}</p>}
-            </article>
-          );
-        })}
+        <h2>{report.lesson}</h2>
+        {report.review.map((r) => (
+          <article className={r.good ? "review good" : "review"} key={r.id}>
+            <h3>{r.title} {r.mark && <span>{r.mark}</span>}</h3>
+            <p><strong>{r.yours}</strong></p>
+            {r.why && <p>{r.why}</p>}
+            {r.better && <p>{r.better}</p>}
+          </article>
+        ))}
       </section>
     </main>
   );

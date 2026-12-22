@@ -1,9 +1,14 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { levelValidator, sideValidator, worldValidator } from "./sim";
+
+export const scenarioId = v.union(v.literal("duel"), v.literal("leak"), v.literal("boss"), v.literal("board"));
 
 export default defineSchema({
   rooms: defineTable({
     code: v.string(),
+    scenario: v.optional(scenarioId), // rooms made before there was a choice have none
+    level: v.optional(levelValidator),
     startedAt: v.optional(v.number()),
     endedAt: v.optional(v.number()),
     // How far the story has run ahead of the clock because the team decided early.
@@ -13,6 +18,7 @@ export default defineSchema({
     roomId: v.id("rooms"),
     name: v.string(),
     token: v.string(),
+    side: v.optional(sideValidator),
   }).index("by_room", ["roomId"]),
   votes: defineTable({
     roomId: v.id("rooms"),
@@ -27,4 +33,14 @@ export default defineSchema({
     playerName: v.string(),
     at: v.number(),
   }).index("by_room", ["roomId"]),
+  // Attack-and-defend room: the pretend network, and what each side typed.
+  matches: defineTable({ roomId: v.id("rooms"), world: worldValidator }).index("by_room", ["roomId"]),
+  terminal: defineTable({
+    roomId: v.id("rooms"),
+    side: sideValidator,
+    by: v.string(), // empty for messages from the game itself
+    line: v.string(),
+    out: v.string(),
+    kind: v.union(v.literal("plain"), v.literal("good"), v.literal("bad")),
+  }).index("by_room_side", ["roomId", "side"]),
 });

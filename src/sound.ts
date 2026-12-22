@@ -1,14 +1,20 @@
-// Free, built-in browser audio: no paid voice service and no sound files.
+// Callers were recorded once with Kokoro, a free speech model, and ship as small files.
 let ctx: AudioContext | undefined;
-const speech = () => (typeof window !== "undefined" ? window.speechSynthesis : undefined);
+let player: HTMLAudioElement | undefined;
+let stopped: (() => void) | undefined;
+// A tiny silent clip. Phones only let an audio element play later if a tap started it once.
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 // Browsers only allow sound after a tap, so call this from a button.
 export function unlockSound() {
   try {
     ctx ??= new AudioContext();
     void ctx.resume();
-    speech()?.speak(new SpeechSynthesisUtterance(""));
-  } catch { /* the drill still works silently */ }
+    if (!player) {
+      player = new Audio(SILENCE);
+      player.play().catch(() => {});
+    }
+  } catch { /* everything still works silently */ }
 }
 
 export function ping() {
@@ -18,7 +24,7 @@ export function ping() {
     const gain = ctx!.createGain();
     const at = ctx!.currentTime + i * 0.14;
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.12, at);
+    gain.gain.setValueAtTime(0.08, at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + 0.13);
     osc.connect(gain).connect(ctx!.destination);
     osc.start(at);
@@ -26,23 +32,19 @@ export function ping() {
   });
 }
 
-const WOMEN = /female|samantha|karen|moira|tessa|serena|kate|zira|libby|sonia|leah/i;
-const MEN = /\bmale|daniel|alex|george|ryan|luke|david|arthur/i;
-const BETTER = /natural|premium|enhanced|neural|google/i;
-
-export function say(text: string, who: "customer" | "journalist", onChange: (talking: boolean) => void) {
-  const synth = speech();
-  if (!synth) return;
-  const u = new SpeechSynthesisUtterance(text);
-  const english = synth.getVoices().filter((v) => v.lang.startsWith("en"));
-  const fits = english.filter((v) => (who === "customer" ? WOMEN : MEN).test(v.name));
-  const voice = fits.find((v) => BETTER.test(v.name)) ?? fits[0] ?? english.find((v) => v.default) ?? english[0];
-  if (voice) u.voice = voice;
-  u.pitch = who === "customer" ? 1.15 : 0.85;
-  u.onstart = () => onChange(true);
-  u.onend = u.onerror = () => onChange(false);
-  synth.cancel(); // the newest caller talks now, not after the older ones
-  synth.speak(u);
+// The newest caller always wins, so voices never queue up behind the screen.
+export function say(id: string, onChange: (talking: boolean) => void) {
+  hush();
+  player ??= new Audio();
+  player.src = `/voices/${id}.mp3`;
+  player.onplaying = () => onChange(true);
+  player.onended = player.onerror = () => onChange(false);
+  stopped = () => onChange(false);
+  player.play().catch(() => onChange(false));
 }
 
-export const hush = () => speech()?.cancel();
+export function hush() {
+  player?.pause();
+  stopped?.();
+  stopped = undefined;
+}

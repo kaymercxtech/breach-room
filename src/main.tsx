@@ -5,6 +5,8 @@ import App from "./App";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/newsreader/400.css";
 import "@fontsource/newsreader/700.css";
 import "./style.css";
