@@ -122,6 +122,7 @@ a { color: var(--action); }
 .option.mine { border: 2px solid var(--action); background: #e7eefc; }
 .voters { display: block; font-size: .8rem; font-weight: 600; color: var(--action); }
 .locked { border-left: 4px solid var(--muted); padding-left: 10px; color: var(--muted); }
+.locked em { display: block; font-family: Newsreader, Georgia, serif; font-style: normal; color: var(--alarm); }
 .locked strong { display: block; color: var(--ink); }
 .evidence article { border-top: 1px solid var(--line); padding: 10px 0; }
 

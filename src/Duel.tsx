@@ -8,10 +8,10 @@ import { unlockSound } from "./sound";
 type View = NonNullable<FunctionReturnType<typeof api.duel.view>>;
 
 const words = {
-  red: ["nmap", "staff", "phish", "spray", "ssh", "creds", "door", "connect", "relay", "wipe", "copy", "loot"],
-  blue: ["status", "logs", "grep", "ps", "netflow", "who", "block", "reset", "kill", "isolate", "rebuild", "trap"],
+  red: ["nmap", "staff", "phish", "spray", "ssh", "creds", "door", "connect", "relay", "wipe", "site", "read", "unlock", "copy", "loot"],
+  blue: ["status", "logs", "grep", "ps", "netflow", "who", "block", "reset", "kill", "isolate", "rebuild", "trap", "rotate"],
 };
-const quick = { red: ["nmap", "staff", "loot"], blue: ["status", "netflow", "grep accepted", "who"] };
+const quick = { red: ["nmap", "staff", "site", "loot"], blue: ["status", "netflow", "grep accepted", "who"] };
 
 export default function Duel({ code, left, players }: { code: string; left: number; players: { name: string; side: string | null }[] }) {
   const view = useQuery(api.duel.view, { code, token });

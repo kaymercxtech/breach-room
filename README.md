@@ -3,12 +3,12 @@
 Step inside a cyber attack, alone or with up to seven others. Pick a room and a level, and the phone starts ringing.
 
 ## The rooms
-- **Attack and defend**: two sides, one simulated network. Attackers map it, steal passwords, hop between machines and copy the customer database. Defenders hunt them through the log lines those moves really leave, among ordinary night-shift noise. Both sides have a shared terminal and can write scripts. The computer plays any empty side. Afterwards you see both sides' moves together.
+- **Attack and defend**: two sides, one simulated network. Attackers map it, steal passwords, hop between machines, work out a vault code from clues and copy the customer database. Defenders hunt them through the log lines those moves really leave, among ordinary night-shift noise. Both sides have a shared terminal and can write scripts. The computer plays any empty side. Afterwards you see both sides' moves together.
 - **The boss on the line**: a faked voice wants R2.4 million before four.
 - **Boardroom crisis**: ransom, wages, regulator, share price. Every choice costs something.
 - **The leaked file**: a customer data leak under South Africa's POPIA.
 
-Three levels: guided, hard and expert.
+The three story rooms have eight decisions each, and every choice makes the news before the next one arrives. Three levels: guided, hard and expert.
 
 The network is text and numbers (`convex/sim.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 

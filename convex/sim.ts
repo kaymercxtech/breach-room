@@ -34,6 +34,9 @@ export const worldValidator = v.object({
   scripts: v.array(v.object({ side: sideValidator, name: v.string(), body: v.string() })),
   calls: v.array(v.object({ side: sideValidator, id: v.string() })),
   nextPid: v.number(),
+  // The database sits behind a four-digit code that attackers must work out from clues.
+  // Optional only because matches played before the vault existed are still stored.
+  vault: v.optional(v.object({ memo: v.string(), site: v.string(), code: v.string(), open: v.boolean(), tries: v.number(), read: v.boolean() })),
   ringing: v.array(v.string()), // traps that went off since the last beat
   winner: v.union(sideValidator, v.null()),
   ending: v.string(),
@@ -41,7 +44,7 @@ export const worldValidator = v.object({
 export type World = Infer<typeof worldValidator>;
 export type Line = { side: Side; text: string; kind: "plain" | "good" | "bad" };
 
-export const DUEL_S = 7 * 60;
+export const DUEL_S = 12 * 60;
 const OUTSIDE = ["web", "desk"]; // the only machines that accept sign-ins from the internet
 const rnd = (n: number) => Math.floor(Math.random() * n);
 const pick = <T,>(xs: readonly T[]): T => xs[rnd(xs.length)];
@@ -54,6 +57,20 @@ const shuffle = <T,>(xs: T[]) => {
 export function clock(t: number) {
   const s = 2 * 3600 + 14 * 60 + Math.floor(t);
   return [s / 3600, (s / 60) % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, "0")).join(":");
+}
+
+type Vault = NonNullable<World["vault"]>;
+// Each puzzle needs one clue from the public website and one from the shared files.
+function newVault(old?: Vault): Vault {
+  const age = 11 + rnd(28), phone = Array.from({ length: 4 }, () => rnd(10)), open = 7 + rnd(3), close = 5 + rnd(4);
+  const branches = 12 + rnd(80), street = 11 + rnd(88);
+  const puzzles = [
+    { site: `Come and celebrate! In 2026 the shop turns ${age}.`, memo: "Vault code: the year we opened, written backwards.", code: [...String(2026 - age)].reverse().join("") },
+    { site: `Call us on 010 555 ${phone.join("")}.`, memo: "Vault code: last four digits of the shop's phone number, with one added to each digit. A nine becomes zero.", code: phone.map((d) => (d + 1) % 10).join("") },
+    { site: `Open every day from ${open} in the morning until ${close} in the evening.`, memo: "Vault code: opening hour, then closing hour, on a 24-hour clock. Two digits each.", code: String(open).padStart(2, "0") + String(close + 12) },
+    { site: `${branches} branches and growing. It all began at ${street} Loop Street.`, memo: "Vault code: the street number where we started, then how many branches we have.", code: `${street}${branches}` },
+  ].filter((p) => p.memo !== old?.memo);
+  return { ...pick(puzzles), open: false, tries: 0, read: false };
 }
 
 export function newWorld(level: Level): World {
@@ -82,7 +99,7 @@ export function newWorld(level: Level): World {
     level, t: 0,
     hosts: [["web", 10], ["mail", 20], ["desk", 41], ["files", 30], ["db", 50]].map(([id, n]) => ({ id: String(id), ip: `10.0.0.${n}`, backAt: 0, trap: false })),
     users, cache: { desk: users[1].name, web: users[2].name, files: users[pick([3, 4])].name },
-    scanners: ips.slice(5, 7), relays: ips.slice(7, level === "expert" ? 12 : 10), relay: 0, blocked: [], mapped: false,
+    scanners: ips.slice(5, 7), relays: ips.slice(7, level === "expert" ? 12 : 11), relay: 0, blocked: [], mapped: false,
     sessions: [], doors: [], mails: [], copying: 0, copied: 0, uptime: 100, logs: [], events: [],
     scripts: [
       { side: "red", name: "recon.sh", body: "nmap; staff" },
@@ -90,7 +107,7 @@ export function newWorld(level: Level): World {
       { side: "blue", name: "inside.sh", body: "logs files; logs db" },
     ],
     calls: [{ side: "blue", id: "h1" }, { side: "red", id: "r1" }],
-    nextPid: 3000 + rnd(900), ringing: [], winner: null, ending: "",
+    nextPid: 3000 + rnd(900), ringing: [], vault: newVault(), winner: null, ending: "",
   };
   for (let i = 40; i > 0; i--) noise(w, -i * 7);
   return w;
@@ -162,7 +179,10 @@ door HOST         leave a hidden way back in
 connect HOST      come back through your hidden door
 relay             change the address you come from
 wipe HOST         clear your traces from a machine's log
-copy slow|fast    copy the customer database, once you are on db
+site              read the shop's public website
+read HOST         read notes lying around on a machine you are on
+unlock CODE       open the vault on db (four digits, a wrong guess is loud)
+copy slow|fast    copy the customer database, once the vault is open
 loot              what you hold so far
 save NAME.sh CMD; CMD     write a script
 sh NAME.sh        run a script (ls lists them, cat reads them)`;
@@ -269,10 +289,40 @@ db     10.0.0.50   inside only     customer database  <-- the target`);
       note(w, "red", `Wiped the log on ${arg}`);
       return say("Your lines are gone. The gap may still be noticed.");
     }
+    case "site": return say(`The Corner Shop, online\n${w.vault!.site}`);
+    case "read": {
+      if (!on(arg)) return say(arg ? `You are not on ${arg}.` : "On which machine? read files");
+      if (arg === "db") return say("A locked vault, asking for four digits. Somebody must have written the code down somewhere.");
+      if (arg !== "files") return say(arg === "web" ? "A to-do list: fix the footer, renew the certificate, buy milk." : "A sticky note: 'Vault memo moved to the shared files. Stop asking.'");
+      w.vault!.read = true;
+      log(w, "files", "smbd: vault-memo.txt was opened", true);
+      note(w, "red", "Found the memo about the vault code");
+      return say(`vault-memo.txt\n${w.vault!.memo}\nLook it up on our own website if you forget.`, "good");
+    }
+    case "unlock": {
+      const vault = w.vault!;
+      if (!on("db")) return say("The vault is on db, and you are not.");
+      if (vault.open) return say("The vault is already open.");
+      if (!/^\d{4}$/.test(arg)) return say("Four digits. Like this: unlock 1234");
+      if (arg === vault.code) {
+        vault.open = true;
+        log(w, "db", "vault: opened with the correct code", true);
+        note(w, "red", "Opened the vault");
+        return say("Click. The vault is open. Now copy.", "good");
+      }
+      vault.tries += 1;
+      log(w, "db", "vault: WRONG CODE entered", true);
+      if (vault.tries % 3 === 0) {
+        w.sessions = w.sessions.filter((s) => s.host !== "db"); prune(w);
+        return say("Wrong three times. The vault threw you off db.", "bad");
+      }
+      return say("Wrong code, and it left a loud line in the log.", "bad");
+    }
     case "copy": case "exfil": {
       if (!on("db")) return say("You are not on db yet.");
+      if (!w.vault!.open) return say("The database is in a locked vault. Find the code: read files, and site.");
       const fast = arg !== "slow";
-      w.copying = fast ? 2 : 0.8;
+      w.copying = fast ? 1.1 : 0.5;
       note(w, "red", `Started copying the database, ${fast ? "fast" : "slowly"}`);
       return say(fast ? "Copying at full speed. Anyone watching traffic will see it." : "Copying slowly, hidden in normal traffic.", "good");
     }
@@ -281,6 +331,7 @@ db     10.0.0.50   inside only     customer database  <-- the target`);
         `Passwords:  ${w.users.filter((u) => u.leaked).map((u) => `${u.name} (${u.role})`).join(", ") || "none"}`,
         `Machines:   ${w.sessions.map((s) => s.host).join(", ") || "none"}`,
         `Doors:      ${w.doors.map((d) => d.host).join(", ") || "none"}`,
+        `Vault:      ${w.vault!.open ? "open" : "locked"}`,
         `Database:   ${Math.floor(w.copied)}% copied`].join("\n"));
     default: return say(`${cmd}: command not found. Type help.`);
   }
@@ -299,6 +350,7 @@ kill HOST PID     stop a program
 isolate HOST      unplug it for 30 seconds (costs 8 uptime)
 rebuild HOST      wipe and reinstall, removes hidden doors (costs 12)
 trap HOST         silent alarm on the next sign-in (two at most)
+rotate            change the vault code and shut the vault (costs 8 uptime)
 save NAME.sh CMD; CMD     write a script
 sh NAME.sh        run a script (ls lists them, cat reads them)`;
 
@@ -334,7 +386,7 @@ function blue(w: World, cmd: string, arg: string): Omit<Line, "side"> {
     case "netflow":
       return say("HOST    MB/MIN LEAVING\n" + w.hosts.map((x) => {
         const base = { web: 60, mail: 12, desk: 8, files: 45, db: 5 }[x.id]! + rnd(6);
-        return `${x.id.padEnd(7)} ${isUp(w, x.id) ? base + (x.id === "db" ? Math.round(w.copying > 1 ? 240 : w.copying * 18) : 0) : 0}`;
+        return `${x.id.padEnd(7)} ${isUp(w, x.id) ? base + (x.id === "db" ? Math.round(w.copying > 1 ? 240 : w.copying ? 14 : 0) : 0) : 0}`;
       }).join("\n"));
     case "who": {
       const u = user(w, arg);
@@ -390,6 +442,11 @@ Access: ${u.access.join(", ")}`);
       note(w, "blue", `${deep ? "Rebuilt" : "Unplugged"} ${h.id}`);
       return say(deep ? `${h.id} is being reinstalled, back in 30 s (-12 uptime).` : `${h.id} is off the network for 30 s (-8 uptime).`);
     }
+    case "rotate":
+      cost(8);
+      note(w, "blue", w.vault!.open ? "Shut the vault and changed its code" : "Changed the vault code");
+      w.vault = newVault(w.vault); w.copying = 0;
+      return say("New code set, and the vault is shut (-8 uptime). A new memo is in the shared files, so keep people out of there.", "good");
     case "trap":
       if (!h) return say("Where? trap db");
       if (h.trap) return say("There is one there already.");
@@ -453,6 +510,7 @@ export function hint(w: World, side: Side): string {
     if (!w.mapped) return "Start with a map: nmap. Then staff.";
     if (w.blocked.includes(myIp(w))) return "They blocked your address. relay gives you a fresh one.";
     const on = (h: string) => w.sessions.some((s) => s.host === h);
+    if (on("db") && !w.vault!.open) return w.vault!.read ? "You have the memo. The other half of the clue is on their website: site." : "The vault code is written down in the shared files. read files, while you are on it.";
     if (on("db")) return w.copying ? "Leave a door on db while it copies." : "You are on db. copy slow is quieter, copy fast is quicker.";
     if (w.sessions.length) {
       const reach = w.users.find((u) => u.leaked && u.access.includes("db"));
@@ -463,6 +521,7 @@ export function hint(w: World, side: Side): string {
     if (w.users.some((u) => u.leaked)) return "You have a password. Which outside machine does that job use, web or desk?";
     return "The staff page gives people away. Who clicks on everything? Who has a lazy password?";
   }
+  if (w.logs.some((l) => l.text.startsWith("vault: WRONG"))) return "Somebody is guessing the vault code. rotate changes it, but find how they reached db.";
   if (w.copying) return "Something is leaving db. Compare netflow twice, then act.";
   if (w.doors.length && !w.sessions.length) return "It is quiet, but ps may show a program in an odd folder.";
   if (w.sessions.length) return "Someone is in. grep Accepted, then use who on each name: should they be awake?";
@@ -526,8 +585,12 @@ function redBot(w: World): string | null {
   const canUse = (h: string) => w.users.find((u) => u.leaked && u.access.includes(h) && isUp(w, h));
   if (!w.mapped) return "nmap";
   if (w.blocked.includes(myIp(w))) return "relay";
+  if (on("db") && !w.vault!.open) {
+    if (w.vault!.read) return Math.random() < 0.6 ? `unlock ${w.vault!.code}` : null;
+    return on("files") ? "read files" : null;
+  }
   if (on("db")) {
-    if (!w.copying) return w.level === "expert" || w.t < 200 ? "copy slow" : "copy fast";
+    if (!w.copying) return w.level === "expert" || w.t < 330 ? "copy slow" : "copy fast";
     if (!w.doors.some((d) => d.host === "db") && Math.random() < 0.5) return "door db";
     return Math.random() < 0.15 ? "wipe db" : null;
   }
@@ -552,7 +615,7 @@ function blueBot(w: World): string | null {
   const eye = { guided: 0.3, hard: 0.4, expert: 0.55 }[w.level];
   if (Math.random() > eye) return null;
   const seen = w.logs.filter((l) => l.real && l.t < w.t - 12 && l.t > w.t - 100);
-  if (w.copying > 1 || (w.copying && Math.random() < 0.3)) return isUp(w, "db") ? "isolate db" : null;
+  if (w.copying > 1 || (w.copying && Math.random() < 0.3)) return !isUp(w, "db") ? null : w.vault!.open && Math.random() < 0.4 ? "rotate" : "isolate db";
   const ip = seen.map((l) => l.text.match(/(?:from|to) (\d+\.\d+\.\d+\.\d+)/)?.[1]).find((x) => x && !x.startsWith("10.") && !w.blocked.includes(x));
   const name = seen.map((l) => l.text.match(/Accepted password for (\S+)/)?.[1]).find((x) => x && user(w, x)?.leaked);
   if (name && Math.random() < 0.6) return `reset ${name}`;

@@ -8,7 +8,9 @@ import { scenarioId } from "./schema";
 import { levelValidator, newWorld, sideValidator } from "./sim";
 
 const MAX_PLAYERS = 8;
-const MAX_STEPS = 5;
+const MAX_STEPS = 8;
+const BREATHER_MS = 10_000; // time to see what a decision led to before the next one
+const EVIDENCE_LEAD_S = 7; // evidence lands just before the decision it belongs to
 export const BEAT_MS = 4000;
 const kind = (room: Doc<"rooms">): ScenarioId => room.scenario ?? "leak";
 const levelOf = (room: Doc<"rooms">) => room.level ?? "guided";
@@ -123,7 +125,7 @@ async function lockIn(ctx: MutationCtx, o: Open, votes: { decisionId: string; op
   const next = o.decisions.find((d) => !done.has(d.id))!;
   const skip = o.room.skipMs ?? 0;
   const ahead = next.at * 1000 - (o.story + skip);
-  if (ahead > 0) await ctx.db.patch("rooms", o.room._id, { skipMs: skip + ahead });
+  if (ahead > BREATHER_MS) await ctx.db.patch("rooms", o.room._id, { skipMs: skip + ahead - BREATHER_MS });
 }
 
 export const vote = mutation({
@@ -180,8 +182,8 @@ export const state = query({
       ? boardScore(scenario.meters, decisions.map((d) => picked(d.id)?.effects
           ?? (over ? { ops: -10, cash: -10, trust: -10, legal: -10 } : { ops: 0, cash: 0, trust: 0, legal: 0 })))
       : null;
-    const score = board?.score ?? decisions.reduce((sum, d) => sum + (picked(d.id)?.points ?? 0), 0);
-    const bars = board ? [60, 50, 35] : [100, 75, 40];
+    const score = board?.score ?? Math.round(decisions.reduce((sum, d) => sum + (picked(d.id)?.points ?? 0), 0) * 4 / Math.max(1, decisions.length));
+    const bars = board ? [70, 58, 45] : [100, 75, 40];
     const grade = bars.filter((b) => score < b).length;
 
     return {
@@ -196,14 +198,15 @@ export const state = query({
       you: you?.name ?? null,
       side: you?.side ?? null,
       players: players.map((p) => ({ name: p.name, side: p.side ?? null })),
-      messages: (id === "duel" ? [] : scenario.messages).filter((m) => m.at <= story).map((m) => ({
+      messages: (id === "duel" ? [] : scenario.messages).filter((m) => m.at <= story).sort((a, b) => a.at - b.at).map((m) => ({
         id: m.id, who: m.who, name: characters[m.who].name, role: characters[m.who].role, text: m.text,
       })),
-      evidence: scenario.evidence.filter((e) => e.at <= story),
+      evidence: scenario.evidence.filter((e) => e.at - (e.at ? EVIDENCE_LEAD_S : 0) <= story).sort((a, b) => a.at - b.at),
       meters: board ? (Object.keys(meterNames) as (keyof Meters)[]).map((k) => ({ name: meterNames[k], value: board.meters[k] })) : null,
       decisions: decisions.filter((d) => d.at <= story).map((d) => ({
         id: d.id, title: d.title,
         chosen: answers.find((x) => x.decisionId === d.id)?.optionId ?? null,
+        news: picked(d.id)?.news ?? null,
         yourVote: votes.find((x) => x.decisionId === d.id && x.playerId === you?._id)?.optionId ?? null,
         options: d.options.map((o) => ({
           id: o.id, label: o.label,

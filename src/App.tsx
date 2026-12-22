@@ -12,13 +12,13 @@ type RoomId = State["scenario"];
 type Level = State["level"];
 
 const rooms: { id: RoomId; who: Who; name: string; title: string; blurb: string; how: string }[] = [
-  { id: "duel", who: "intruder", name: "the intruder", title: "Attack and defend", how: "Terminal, two sides, 7 minutes",
+  { id: "duel", who: "intruder", name: "the intruder", title: "Attack and defend", how: "Terminal, two sides, up to 12 minutes",
     blurb: "Pick a side on a simulated network. One team breaks in and hides. The other hunts them through the traces they really leave." },
-  { id: "boss", who: "victor", name: "Victor", title: "The boss on the line", how: "Decisions, 6 minutes",
+  { id: "boss", who: "victor", name: "Victor", title: "The boss on the line", how: "8 decisions, 10 minutes",
     blurb: "Your boss calls and wants R2.4 million paid before four. It sounds exactly like him." },
-  { id: "board", who: "johan", name: "Johan", title: "Boardroom crisis", how: "Trade-offs, 6 minutes",
-    blurb: "You run a company held to ransom. Five decisions, and not one of them is free." },
-  { id: "leak", who: "naledi", name: "Naledi", title: "The leaked file", how: "Decisions, 6 minutes",
+  { id: "board", who: "johan", name: "Johan", title: "Boardroom crisis", how: "8 trade-offs, 10 minutes",
+    blurb: "You run a company held to ransom. Eight decisions, and not one of them is free." },
+  { id: "leak", who: "naledi", name: "Naledi", title: "The leaked file", how: "8 decisions, 10 minutes",
     blurb: "18,400 customers' details are out, under South Africa's POPIA. A journalist already has the file." },
 ];
 const levels: { id: Level; name: string; note: string }[] = [
@@ -176,7 +176,7 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
       <section className="choices">
         {data.meters && <div className="meters">{data.meters.map((m) => <Gauge key={m.name} {...m} />)}</div>}
         <h2>Your call</h2>
-        {open.length === 0 && <p className="small">Nothing to decide yet. Read the evidence.</p>}
+        {open.length === 0 && <p className="small">{locked.length ? "Your decision is out there now. Read what comes in, the next one is seconds away." : "Nothing to decide yet. Read the evidence."}</p>}
         {open.map((d) => (
           <article className="decision" key={d.id}>
             <h3>{d.title}</h3>
@@ -193,7 +193,7 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
           </article>
         ))}
         {[...locked].reverse().map((d) => (
-          <p className="locked" key={d.id}><strong>{d.title}</strong> {d.options.find((o) => o.id === d.chosen)!.label}</p>
+          <p className="locked" key={d.id}><strong>{d.title}</strong> {d.options.find((o) => o.id === d.chosen)!.label}{d.news && <em>In the news: {d.news}</em>}</p>
         ))}
       </section>
 

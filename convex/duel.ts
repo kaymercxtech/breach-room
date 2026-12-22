@@ -90,7 +90,8 @@ export const view = query({
         : [{ name: "Company uptime", value: w.uptime }],
       facts: red
         ? [`Coming from ${w.relays[w.relay]}${w.blocked.includes(w.relays[w.relay]) ? " (blocked)" : ""}`,
-          `Passwords: ${w.users.filter((u) => u.leaked).map((u) => u.name).join(", ") || "none yet"}`]
+          `Passwords: ${w.users.filter((u) => u.leaked).map((u) => u.name).join(", ") || "none yet"}`,
+          `Vault: ${w.vault?.open ? "open" : "locked"}`]
         : [`Blocked: ${w.blocked.join(", ") || "nobody yet"}`],
       scripts: w.scripts.filter((s) => s.side === side).map((s) => s.name),
       calls: w.calls.filter((c) => c.side === side).map((c) => {
