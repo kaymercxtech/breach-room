@@ -155,3 +155,11 @@ a { color: var(--action); }
   .drill { grid-template-columns: 1fr; grid-template-areas: "bar" "calls" "choices" "evidence"; grid-template-rows: none; }
   .call .face { width: 64px; height: 64px; }
 }
+
+/* On a computer the match fills the window exactly, and only its panes scroll. */
+@media (min-width: 721px) {
+  .desk { height: 100vh; min-height: 560px; overflow: hidden; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .panel { position: static; }
+  .term { height: auto; min-height: 0; align-self: stretch; }
+  .desk .calls { max-height: 100%; }
+}
