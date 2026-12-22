@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
 import Duel, { Gauge } from "./Duel";
+import Root from "./Root";
 import Face, { type Who } from "./Face";
 import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
 import { hush, unlockSound } from "./sound";
@@ -14,6 +15,8 @@ type Level = State["level"];
 const rooms: { id: RoomId; who: Who; name: string; title: string; blurb: string; how: string }[] = [
   { id: "duel", who: "intruder", name: "the intruder", title: "Attack and defend", how: "Terminal, two sides, up to 12 minutes",
     blurb: "Pick a side on a simulated network. One team breaks in and hides. The other hunts them through the traces they really leave." },
+  { id: "box", who: "kit", name: "Kit", title: "Zero to root", how: "Terminal, five flags, 20 to 35 minutes",
+    blurb: "Start with nothing. Build your own setup, get one person to let you in, then climb from their account to the most protected machine they own." },
   { id: "boss", who: "victor", name: "Victor", title: "The boss on the line", how: "8 decisions, 10 minutes",
     blurb: "Your boss calls and wants R2.4 million paid before four. It sounds exactly like him." },
   { id: "board", who: "johan", name: "Johan", title: "Boardroom crisis", how: "8 trade-offs, 10 minutes",
@@ -77,6 +80,7 @@ function Home() {
         <button className="quiet">Join a team</button>
       </form>
       <p className="small">The companies and people are made up, and their voices are computer-made. The network is simulated, so nothing you type reaches a real computer. Training, not legal advice.</p>
+      <p className="credit">Created by Kaymerc X</p>
     </main>
   );
 }
@@ -139,13 +143,14 @@ function Room({ code }: { code: string }) {
       )}
       {duel && data.players.some((p) => !p.side) && <p className="small">Still choosing: {data.players.filter((p) => !p.side).map((p) => p.name).join(", ")}</p>}
       <button disabled={duel && data.players.some((p) => !p.side)} onClick={() => { unlockSound(); start({ code, token }).catch(fail); }}>
-        {duel ? "Start the match" : "Raise the alarm"}
+        {duel ? "Start the match" : data.scenario === "box" ? "Start the job" : "Raise the alarm"}
       </button>
     </main>
   );
 
   const left = Math.max(0, Math.min(data.durationMs / 1000, Math.ceil((data.durationMs - (now - startedAt)) / 1000)));
   if (duel) return <Duel code={code} left={left} players={data.players} />;
+  if (data.scenario === "box") return <Root code={code} left={left} players={data.players} />;
   if (data.report) return <Report code={code} data={data} report={data.report} />;
   return <Drill code={code} data={data} left={left} />;
 }

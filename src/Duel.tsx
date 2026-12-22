@@ -6,6 +6,10 @@ import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
 import { unlockSound } from "./sound";
 
 type View = NonNullable<FunctionReturnType<typeof api.duel.view>>;
+type Player = { name: string; side: string | null };
+type Send = (line: string) => Promise<unknown>;
+// What the shared desktop needs to know. Each terminal room fills this in.
+export type Setup = { goal: string; intro: string; prompt: string; words: string[]; quick: string[]; against: string; panel: string; empty: string; mates: string[] };
 
 const words = {
   red: ["nmap", "staff", "phish", "spray", "ssh", "creds", "door", "connect", "relay", "wipe", "site", "read", "unlock", "copy", "loot"],
@@ -13,23 +17,33 @@ const words = {
 };
 const quick = { red: ["nmap", "staff", "site", "loot"], blue: ["status", "netflow", "grep accepted", "who"] };
 
-export default function Duel({ code, left, players }: { code: string; left: number; players: { name: string; side: string | null }[] }) {
+export default function Duel({ code, left, players }: { code: string; left: number; players: Player[] }) {
   const view = useQuery(api.duel.view, { code, token });
+  const send = useMutation(api.duel.command);
   if (!view) return <main><p>Connecting…</p></main>;
-  return view.report ? <DuelReport view={view} report={view.report} players={players} /> : <Desktop code={code} left={left} view={view} players={players} />;
+  if (view.report) return <DuelReport view={view} report={view.report} players={players} />;
+  const red = view.side === "red";
+  const mates = players.filter((p) => (p.side ?? "blue") === view.side).map((p) => p.name);
+  const rivals = players.length - mates.length;
+  return <Desktop left={left} view={view} send={(line) => send({ code, token, line })} setup={{
+    mates,
+    goal: red ? "Attack: steal the customer database" : "Defend: find them and throw them out",
+    intro: `Type help to see your tools. The whole team shares this screen.\n${red ? "Chain commands with ; or save them as a script." : "Staff work here at night too, so not every sign-in is an attack."}`,
+    prompt: red ? "redteam@field:~$" : "soc@shop:~$",
+    words: words[view.side], quick: quick[view.side],
+    against: `Against you: ${rivals ? `${rivals} ${rivals === 1 ? "person" : "people"}` : `the computer, ${view.level}`}`,
+    panel: red ? "Progress" : "Your company", empty: "Nothing mapped yet. Run nmap.",
+  }} />;
 }
 
-function Desktop({ code, left, view, players }: { code: string; left: number; view: View; players: { name: string; side: string | null }[] }) {
-  const send = useMutation(api.duel.command);
+export function Desktop({ left, view, send, setup }: { left: number; view: Omit<View, "report">; send: Send; setup: Setup }) {
+  const { mates, prompt } = setup;
   const { sound, talking, toggle, replay } = useCalls(view.calls, view.lines.filter((l) => !l.by).map((l) => l.id));
   const [line, setLine] = useState("");
   const [past, setPast] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const screen = useRef<HTMLDivElement>(null);
-  const red = view.side === "red";
-  const mates = players.filter((p) => (p.side ?? "blue") === view.side).map((p) => p.name);
-  const rivals = players.length - mates.length;
 
   useEffect(() => { screen.current?.scrollTo(0, screen.current.scrollHeight); }, [view.lines.at(-1)?.id]); // the list is capped, so its length stops changing
 
@@ -37,7 +51,7 @@ function Desktop({ code, left, view, players }: { code: string; left: number; vi
     if (!text.trim()) return;
     unlockSound();
     setPast((p) => [...p, text]); setAt(past.length + 1); setLine("");
-    send({ code, token, line: text }).catch(fail);
+    send(text).catch(fail);
   };
   const insert = (word: string) => { setLine((l) => (l && !/[\s@]$/.test(l) ? `${l} ${word}` : l + word)); input.current?.focus(); };
   const onKey = (e: React.KeyboardEvent) => {
@@ -47,27 +61,25 @@ function Desktop({ code, left, view, players }: { code: string; left: number; vi
       setAt(next); setLine(past[next] ?? "");
     } else if (e.key === "Tab" && line) {
       const last = line.split(/[\s@]/).at(-1)!.toLowerCase();
-      const match = last && [...words[view.side], ...view.machines.map((m) => m.id), ...view.scripts].find((w) => w.startsWith(last));
+      const match = last && [...setup.words, ...view.machines.map((m) => m.id), ...view.scripts].find((w) => w.startsWith(last));
       if (match) { e.preventDefault(); setLine(line.slice(0, line.length - last.length) + match + " "); }
     }
   };
-  const prompt = red ? "redteam@field:~$" : "soc@shop:~$";
-
   return (
     <main className={`desk ${view.side}`}>
       <header className="panel">
         <strong className={left <= 60 ? "late" : ""} aria-label={`${left} seconds left`}>{clock(left)}</strong>
-        <span>{red ? "Attack: steal the customer database" : "Defend: find them and throw them out"}</span>
+        <span>{setup.goal}</span>
         <button aria-pressed={sound} onClick={toggle}>Sound {sound ? "on" : "off"}</button>
       </header>
 
       <section className="window term" aria-label="Terminal">
         <h2>Terminal: {mates.join(", ")}</h2>
         <div className="screen" ref={screen} onClick={() => { if (!getSelection()?.toString()) input.current?.focus(); }}>
-          <pre className="plain">{red ? "Type help to see your tools. Whole team shares this screen.\nChain commands with ; or save them as a script." : "Type help to see your tools. Whole team shares this screen.\nStaff work here at night too, so not every sign-in is an attack."}</pre>
+          <pre className="plain">{setup.intro}</pre>
           {view.lines.map((l) => (
             <div key={l.id}>
-              {l.by && <p className="typed"><b>{mates.length > 1 ? `${l.by} ` : ""}{prompt}</b> {l.line}</p>}
+              {l.by && <p className="typed"><b>{mates.length > 1 ? `${l.by} ` : ""}{l.prompt || prompt}</b> {l.line}</p>}
               <pre className={l.by ? l.kind : `${l.kind} news`}>{l.out}</pre>
             </div>
           ))}
@@ -79,29 +91,29 @@ function Desktop({ code, left, view, players }: { code: string; left: number; vi
           <button>Run</button>
         </form>
         <div className="chips">
-          {[...quick[view.side], "help", ...(view.level === "expert" ? [] : ["hint"]), ...view.scripts.map((s) => `sh ${s}`)].map((c) => (
+          {[...setup.quick, "help", ...(view.level === "expert" ? [] : ["hint"]), ...view.scripts.map((s) => `sh ${s}`)].map((c) => (
             <button key={c} onClick={() => go(c)}>{c}</button>
           ))}
         </div>
       </section>
 
       <section className="window" aria-label="Status">
-        <h2>{red ? "Progress" : "Your company"}</h2>
+        <h2>{setup.panel}</h2>
         <div className="body">
           {view.gauges.map((g) => <Gauge key={g.name} {...g} />)}
           {view.facts.map((f) => <p key={f} className="fact">{f}</p>)}
-          <p className="fact">Against you: {rivals ? `${rivals} ${rivals === 1 ? "person" : "people"}` : `the computer, ${view.level}`}</p>
+          {setup.against && <p className="fact">{setup.against}</p>}
         </div>
       </section>
 
       <section className="window" aria-label="Network">
         <h2>Network</h2>
         <div className="body">
-          {view.machines.length === 0 && <p className="fact">Nothing mapped yet. Run nmap.</p>}
+          {view.machines.length === 0 && <p className="fact">{setup.empty}</p>}
           <div className="net">
             {view.machines.map((m) => (
               <button key={m.id} className={m.label.replace(" ", "-")} onClick={() => insert(m.id)} title={`Add ${m.id} to your command`}>
-                <b>{m.id}</b><span>{m.ip}</span><span>{m.label || "not yours"}</span>
+                <b>{m.id}</b><span>{m.ip}</span><span>{m.label === "door left" && !setup.against ? "been there" : m.label || "not yours"}</span>
               </button>
             ))}
           </div>

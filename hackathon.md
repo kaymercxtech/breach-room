@@ -1,7 +1,7 @@
 # Build Break log: Breach Room
 
 ## 22 December 2026
-- New project, written for Build Break with an AI coding assistant (Claude).
+- New project for Build Break. Created by Kaymerc X.
 - Convex: rooms, players, answers, server-held scenario and scoring.
 - Hedra: wrote an action to generate character videos. Removed before it was ever run (see below).
 - Sentry: browser SDK, on when a DSN is set.
@@ -12,5 +12,6 @@
 - Third pass: four rooms and three levels. New attack-and-defend room on a simulated network, driven by Convex scheduled functions, with a computer opponent for either side and a replay of both sides at the end. Browser voices replaced by recorded Kokoro voices.
 - Checked the match balance by running hundreds of computer-against-computer games. Played every room on a local backend, including running out of time.
 - Fourth pass: longer and deeper. Eight decisions in each story room, with consequences shown as they happen. A vault-code puzzle in attack and defend, a counter-move for defenders, and matches of up to 12 minutes.
+- New room, Zero to root: a simulated company to break into from an empty setup, with five flags, a shared shell and a report on how each step could have been stopped. Played start to finish by two players on a local backend.
 
 Live URL: https://breach-room-five.vercel.app

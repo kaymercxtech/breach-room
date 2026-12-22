@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { boardScore, characters, durationOf, meterNames, paceOf, scenarios, type Meters, type ScenarioId } from "./scenario";
+import { newBox } from "./box";
 import { scenarioId } from "./schema";
 import { levelValidator, newWorld, sideValidator } from "./sim";
 
@@ -70,6 +71,10 @@ export const start = mutation({
     if (!players.some((p) => p.token === token)) throw new Error("Join the room first");
     if (room.startedAt) return;
     await ctx.db.patch("rooms", room._id, { startedAt: Date.now() });
+    if (kind(room) === "box") {
+      await ctx.db.insert("boxes", { roomId: room._id, box: newBox(levelOf(room)) });
+      await ctx.scheduler.runAfter(durationOf("box", levelOf(room)), internal.root.timeUp, { roomId: room._id });
+    }
     if (kind(room) === "duel") {
       await ctx.db.insert("matches", { roomId: room._id, world: newWorld(levelOf(room)) });
       await ctx.scheduler.runAfter(BEAT_MS, internal.duel.beat, { roomId: room._id });
@@ -172,8 +177,9 @@ export const state = query({
     const you = players.find((p) => p.token === token);
     const real = room.startedAt ? Math.max(0, Math.min(tick, Date.now() - room.startedAt)) : -1;
     const story = room.startedAt ? (real * paceOf(levelOf(room)) + (room.skipMs ?? 0)) / 1000 : -1;
-    // A match is ended by the server. Everything else also ends when the clock runs out.
-    const over = !!room.startedAt && (!!room.endedAt || (id !== "duel" && real >= durationMs));
+    // The two terminal rooms are ended by the server. The others also end when the clock runs out.
+    const hands = id === "duel" || id === "box";
+    const over = !!room.startedAt && (!!room.endedAt || (!hands && real >= durationMs));
     const nameOf = (pid: string) => players.find((p) => p._id === pid)?.name ?? "Someone";
     const picked = (decisionId: string) =>
       decisions.find((d) => d.id === decisionId)?.options.find((o) => o.id === answers.find((a) => a.decisionId === decisionId)?.optionId);
@@ -198,7 +204,7 @@ export const state = query({
       you: you?.name ?? null,
       side: you?.side ?? null,
       players: players.map((p) => ({ name: p.name, side: p.side ?? null })),
-      messages: (id === "duel" ? [] : scenario.messages).filter((m) => m.at <= story).sort((a, b) => a.at - b.at).map((m) => ({
+      messages: (hands ? [] : scenario.messages).filter((m) => m.at <= story).sort((a, b) => a.at - b.at).map((m) => ({
         id: m.id, who: m.who, name: characters[m.who].name, role: characters[m.who].role, text: m.text,
       })),
       evidence: scenario.evidence.filter((e) => e.at - (e.at ? EVIDENCE_LEAD_S : 0) <= story).sort((a, b) => a.at - b.at),
@@ -213,7 +219,7 @@ export const state = query({
           voters: votes.filter((x) => x.decisionId === d.id && x.optionId === o.id).map((x) => nameOf(x.playerId)),
         })),
       })),
-      report: over && id !== "duel" ? {
+      report: over && !hands ? {
         score,
         verdict: (board ? ["Steady hand", "Battered but standing", "Limping", "Out of a job"]
           : ["Textbook response", "Contained", "Damaged but standing", "Front-page scandal"])[grade],

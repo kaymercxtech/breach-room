@@ -1,11 +1,12 @@
 // Every room lives on the server, so answers never reach the browser early.
 // Companies, people and data are fictional.
+import { BOX_MS } from "./box";
 import { DUEL_S, type Level } from "./sim";
 
 export const DURATION_MS = 10 * 60 * 1000;
 // Expert runs the same story on a faster clock.
 export const paceOf = (level: Level) => (level === "expert" ? 1.6 : 1);
-export const durationOf = (id: ScenarioId, level: Level) => (id === "duel" ? DUEL_S * 1000 : DURATION_MS / paceOf(level));
+export const durationOf = (id: ScenarioId, level: Level) => (id === "duel" ? DUEL_S * 1000 : id === "box" ? BOX_MS[level] : DURATION_MS / paceOf(level));
 
 export const characters = {
   naledi: { name: "Naledi", role: "your customer" },
@@ -300,7 +301,21 @@ const duel: Scenario = {
   decisions: [],
 };
 
-export const scenarios = { duel, leak, boss, board };
+// Zero to root keeps its rules in box.ts. This only holds its calls.
+const box: Scenario = {
+  title: "Zero to root",
+  lesson: "",
+  headlines: ["", "", "", ""],
+  messages: [
+    { id: "x1", at: 0, who: "kit", text: "It's Kit. This one is yours from the very beginning. No address, no domain, no way in. Read the brief, then build it all yourself." },
+    { id: "x2", at: 0, who: "kit", text: "You have a foothold. Look around before you touch anything. The best things are hidden." },
+    { id: "x3", at: 0, who: "kit", text: "Root. Lovely work. Now find the crown, stay inside the letter, and clean up after yourself." },
+  ],
+  evidence: [],
+  decisions: [],
+};
+
+export const scenarios = { duel, box, leak, boss, board };
 export type ScenarioId = keyof typeof scenarios;
 
 // No choice in the boardroom is free, so the score leans on the weakest meter.

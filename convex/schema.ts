@@ -1,8 +1,9 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { boxValidator } from "./box";
 import { levelValidator, sideValidator, worldValidator } from "./sim";
 
-export const scenarioId = v.union(v.literal("duel"), v.literal("leak"), v.literal("boss"), v.literal("board"));
+export const scenarioId = v.union(v.literal("duel"), v.literal("leak"), v.literal("boss"), v.literal("board"), v.literal("box"));
 
 export default defineSchema({
   rooms: defineTable({
@@ -35,10 +36,12 @@ export default defineSchema({
   }).index("by_room", ["roomId"]),
   // Attack-and-defend room: the pretend network, and what each side typed.
   matches: defineTable({ roomId: v.id("rooms"), world: worldValidator }).index("by_room", ["roomId"]),
+  boxes: defineTable({ roomId: v.id("rooms"), box: boxValidator }).index("by_room", ["roomId"]),
   terminal: defineTable({
     roomId: v.id("rooms"),
     side: sideValidator,
     by: v.string(), // empty for messages from the game itself
+    prompt: v.optional(v.string()), // what the shell showed when the line was typed
     line: v.string(),
     out: v.string(),
     kind: v.union(v.literal("plain"), v.literal("good"), v.literal("bad")),

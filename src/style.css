@@ -27,25 +27,27 @@ a { color: var(--action); }
 
 .home { padding-top: 48px; }
 .home h1 { max-width: 13em; }
+.credit { font-weight: 600; }
 .hide { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .levels { border: 0; padding: 0; margin: 28px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .levels legend { float: left; font-weight: 600; margin-right: 18px; }
 .levels label { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 6px 0; }
 .levels input { width: 20px; height: 20px; accent-color: var(--action); margin: 0; }
 .levels p { margin: 0; color: var(--muted); }
-.rooms { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+.rooms { display: grid; gap: 16px; grid-template-columns: repeat(6, 1fr); }
+.door { grid-column: span 2; }
 .door { background: var(--card); border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
 .door > div { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
 .door .face { width: 100%; height: 150px; display: block; }
 .door.boss .face { background: #c9c3b4; } .door.board .face { background: #d9b98a; } .door.leak .face { background: #f2c94c; }
 .door .how { color: var(--muted); margin-top: auto; }
-.door.duel { grid-column: 1 / -1; flex-direction: row; background: var(--ink); color: #fff; }
-.door.duel .face { width: 300px; height: auto; min-height: 260px; flex: none; background: #2b3440; }
-.door.duel > div { justify-content: center; padding: 28px; }
-.door.duel h2 { font-size: 2.8rem; }
-.door.duel p { max-width: 32em; font-size: 1.1rem; }
-.door.duel .how { color: var(--hazard); margin-top: 0; font-size: 1rem; }
-.door.duel button { background: var(--hazard); border-color: var(--hazard); color: var(--ink); }
+.door.duel, .door.box { grid-column: 1 / -1; flex-direction: row; background: var(--ink); color: #fff; }
+.door.duel .face, .door.box .face { width: 300px; height: auto; min-height: 260px; flex: none; background: #2b3440; }
+.door.duel > div, .door.box > div { justify-content: center; padding: 28px; }
+.door.duel h2, .door.box h2 { font-size: 2.8rem; }
+.door.duel p, .door.box p { max-width: 32em; font-size: 1.1rem; }
+.door.duel .how, .door.box .how { color: var(--hazard); margin-top: 0; font-size: 1rem; }
+.door.duel button, .door.box button { background: var(--hazard); border-color: var(--hazard); color: var(--ink); }
 
 .lobby { max-width: 680px; padding-top: 10vh; }
 .team { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
@@ -104,6 +106,7 @@ a { color: var(--action); }
 .replay p { margin: 0; padding: 8px 12px; background: var(--card); }
 .replay .red { grid-column: 1; } .replay .blue { grid-column: 2; }
 .replay p.red { border-left: 5px solid #a3305f; } .replay p.blue { border-left: 5px solid #12787c; }
+.replay.one { grid-template-columns: 1fr; }
 .replay time { color: var(--muted); font-size: .85rem; margin-right: 6px; }
 
 .drill { display: grid; gap: 24px; grid-template-columns: 1fr 1fr; grid-template-areas: "bar bar" "calls choices" "evidence choices"; grid-template-rows: auto auto 1fr; align-content: start; }
@@ -147,8 +150,8 @@ a { color: var(--action); }
 @media (max-width: 720px) {
   .home { padding-top: 24px; }
   .rooms, .sides { grid-template-columns: 1fr; }
-  .door, .door.duel { flex-direction: row; } .door .face, .door.duel .face { width: 92px; height: auto; min-height: 0; flex: none; }
-  .door.duel > div { padding: 16px; } .door.duel h2 { font-size: 2rem; }
+  .door, .door.duel { flex-direction: row; } .door .face, .door.duel .face, .door.box .face { width: 92px; height: auto; min-height: 0; flex: none; }
+  .door.duel > div, .door.box > div { padding: 16px; } .door.duel h2, .door.box h2 { font-size: 2rem; }
   .desk { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 0 8px 8px; }
   .panel { margin: 0 -8px; padding: 6px 10px; }
   .term { grid-row: auto; height: 68vh; font-size: 12px; } .term input { font-size: 16px; }
@@ -164,3 +167,6 @@ a { color: var(--action); }
   .term { height: auto; min-height: 0; align-self: stretch; }
   .desk .calls { max-height: 100%; }
 }
+.door.box { background: #2b2440; } .door.box .face { background: #d8d2f0; }
+.term label { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .rooms .door { grid-column: 1 / -1; } }

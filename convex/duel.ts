@@ -98,7 +98,7 @@ export const view = query({
         const m = scenarios.duel.messages.find((x) => x.id === c.id)!;
         return { id: m.id, who: m.who, text: m.text, name: characters[m.who].name, role: characters[m.who].role };
       }),
-      lines: rows.reverse().map((x) => ({ id: x._id, by: x.by, line: x.line, out: x.out, kind: x.kind })),
+      lines: rows.reverse().map((x) => ({ id: x._id, by: x.by, prompt: "", line: x.line, out: x.out, kind: x.kind })),
       report: w.winner ? {
         won: w.winner === side,
         winner: w.winner,

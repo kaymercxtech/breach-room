@@ -1,16 +1,19 @@
 # Breach Room
 
+Created by Kaymerc X.
+
 Step inside a cyber attack, alone or with up to seven others. Pick a room and a level, and the phone starts ringing.
 
 ## The rooms
 - **Attack and defend**: two sides, one simulated network. Attackers map it, steal passwords, hop between machines, work out a vault code from clues and copy the customer database. Defenders hunt them through the log lines those moves really leave, among ordinary night-shift noise. Both sides have a shared terminal and can write scripts. The computer plays any empty side. Afterwards you see both sides' moves together.
+- **Zero to root**: start with nothing. Set up an address, a look-alike domain and a page, choose who to email and why, then climb from a receptionist's account to the most protected machine. Five hidden flags, one shared shell, and rules of engagement that cost points to break.
 - **The boss on the line**: a faked voice wants R2.4 million before four.
 - **Boardroom crisis**: ransom, wages, regulator, share price. Every choice costs something.
 - **The leaked file**: a customer data leak under South Africa's POPIA.
 
 The three story rooms have eight decisions each, and every choice makes the news before the next one arrives. Three levels: guided, hard and expert.
 
-The network is text and numbers (`convex/sim.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
+The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 
 ## Stack
 - **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.
