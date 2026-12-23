@@ -13,7 +13,7 @@ Step inside a cyber attack, alone or with up to seven others. Pick a room and a 
 
 The three story rooms have eight decisions each, and every choice makes the news before the next one arrives. Three levels: guided, hard and expert.
 
-The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
+The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). Apart from the sealed machine described below, no command reaches a real computer. The tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 
 ## Play now
 
