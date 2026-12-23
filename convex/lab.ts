@@ -42,7 +42,7 @@ async function shell(url: string, script: string, timeout: number): Promise<stri
 // way lets a player back out: the first has no rights outside its space, the second can never gain any.
 const seals: Record<string, string> = {
   own: "unshare -Urn",
-  sudo: "sudo -n unshare -n setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs",
+  sudo: "sudo -n unshare -n setpriv --reuid=1500 --regid=1500 --clear-groups --no-new-privs",
   none: "", // only when the machine itself has no way out
 };
 const checkSeal = Object.entries(seals).filter(([, how]) => how).map(([id, how]) => `
@@ -57,6 +57,8 @@ const seed = (flag: string, payroll: string) => `
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 S=$(sudo -n true 2>/dev/null && echo "sudo -n")
 $S mkdir -p /srv/archive/regions /srv/payroll && $S chmod -R 777 /srv || exit 1
+mkdir -p /tmp/.at && chmod 777 /tmp/.at
+grep -q ^keeper: /etc/passwd || { echo "keeper:x:1500:1500::/srv:/bin/bash" | $S tee -a /etc/passwd; echo "keeper:x:1500:" | $S tee -a /etc/group; } >/dev/null
 cd /srv
 echo "212,480 customer records, split by region. You only needed to prove that you could reach them." > archive/customers.txt
 for r in gauteng limpopo mpumalanga free-state north-west northern-cape western-cape eastern-cape kwazulu-natal; do
@@ -77,12 +79,12 @@ echo SEEDED $(whoami) $(uname -sr)
 const wrap = (line: string, cwd: string, seal: string) => `
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 cd "$(echo ${b64(cwd)} | base64 -d)" 2>/dev/null || cd /srv
-echo ${b64(line)} | base64 -d > /tmp/.line; rm -f /tmp/.out; touch /tmp/.out; rm -f /tmp/.cwd; touch /tmp/.cwd; chmod 666 /tmp/.cwd /tmp/.line
+echo ${b64(line)} | base64 -d > /tmp/.line; rm -f /tmp/.out; touch /tmp/.out; rm -f /tmp/.at/cwd; chmod 644 /tmp/.line
 ulimit -f 20000
-${seals[seal]} env HOME=/srv TERM=dumb timeout -k 1 8 bash --norc -c 'trap "pwd > /tmp/.cwd" EXIT; . /tmp/.line' > /tmp/.out 2>&1 < /dev/null
+${seals[seal]} env HOME=/srv TERM=dumb timeout -k 1 8 bash --norc -c 'trap "pwd > /tmp/.at/cwd" EXIT; . /tmp/.line' > /tmp/.out 2>&1 < /dev/null
 [ $? = 124 ] && echo "(stopped after 8 seconds)" >> /tmp/.out
 head -c ${MAX_OUT} /tmp/.out
-printf '\\n@@%s' "$(head -c 400 /tmp/.cwd 2>/dev/null)"
+printf '\\n@@%s' "$([ -f /tmp/.at/cwd ] && timeout 1 head -c 400 /tmp/.at/cwd)"
 `;
 
 // ---- called from root.ts ----
@@ -199,7 +201,7 @@ export const answered = internalMutation({
     if (text === null) {
       await sleep(ctx, lab, `Stopped mid-game: ${cwd}`);
       await ctx.db.patch("terminal", rowId, { out: "vault restarted and dropped what you typed. Try again.", kind: "bad" });
-      if (doc.box.host === "vault") await ctx.db.patch("boxes", doc._id, { box: { ...doc.box, cwd: "/srv" } });
+      if (doc.box.host === "vault") await ctx.db.patch("boxes", doc._id, { box: { ...doc.box, cwd: "/srv", user: "root" } });
       return;
     }
     await ctx.db.patch("labs", labId, { busyUntil: 0, cwd });

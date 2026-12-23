@@ -51,6 +51,7 @@ export const command = mutation({
       if (lab.state === "ready" || lab.state === "live") {
         if (lab.state === "ready") await ctx.db.patch("labs", lab._id, { state: "live" });
         if (lab.cwd) box.cwd = lab.cwd;
+        if (lab.seal === "sudo") { box.user = "keeper"; out.text = "The key fits. You are on vault, as keeper. Remember the letter."; }
         out.text += "\nThis one is a real Linux computer, sealed off from the internet. Any command works here: find, grep, awk, python3 if it is there.";
       } else await sleep(ctx, lab, lab.note || "Not ready in time");
     }
@@ -104,7 +105,7 @@ export const view = query({
     const has = (id: string) => b.flags.some((f) => f.id === id);
     const rows = await ctx.db.query("terminal")
       .withIndex("by_room_side", (q) => q.eq("roomId", room._id).eq("side", "red")).order("desc").take(MAX_LINES);
-    const calls = ["x1", ...(b.host ? ["x2"] : []), ...(b.user === "root" ? ["x3"] : [])];
+    const calls = ["x1", ...(b.host ? ["x2"] : []), ...(b.user === "root" || b.host === "vault" ? ["x3"] : [])];
     const reached = (h: string) => b.host === h || (h === "front" && b.host !== "") || (h === "build" && b.host === "vault");
 
     return {
