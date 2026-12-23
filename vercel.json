@@ -1,4 +1,4 @@
 {
-  "buildCommand": "npx convex deploy --cmd 'npm run build' && npx convex run results:catchUp '{}'",
+  "buildCommand": "npx convex deploy --cmd 'npm run build'",
   "outputDirectory": "dist"
 }

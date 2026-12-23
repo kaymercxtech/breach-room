@@ -9,6 +9,7 @@
  */
 
 import type * as box from "../box.js";
+import type * as crons from "../crons.js";
 import type * as duel from "../duel.js";
 import type * as game from "../game.js";
 import type * as results from "../results.js";
@@ -25,6 +26,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   box: typeof box;
+  crons: typeof crons;
   duel: typeof duel;
   game: typeof game;
   results: typeof results;
