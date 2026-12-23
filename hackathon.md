@@ -16,5 +16,6 @@
 - Scoreboard with near misses, best scores, win rates and the decisions people get wrong most, updated live by Convex. First public, then made private to the owner: the server checks a key.
 - Play now: a 90-second game from one button on the main page, with no name and no typing. Convex holds the answers and the clock, and a scheduled function ends each run.
 - Daytona: the last machine in Zero to root now runs in a sealed Daytona sandbox, driven by Convex actions, with the simulated machine as a fallback. Tested against a local stand-in for the Daytona API (normal play, a refused start, a machine lost mid-game), then on the live site, where a machine was sealed and ready in 2.0 seconds and a whole game was played to 100/100 on it. The first live test found that the machine could still reach the internet, so commands now run in a network space of their own, and the game refuses any machine that fails the check.
+- The private page lists every session, including the ones people leave midway, with how far they got. It reads the moves Convex already stores, so older sessions show as well.
 
 Live URL: https://breach-room-five.vercel.app

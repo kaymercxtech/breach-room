@@ -25,7 +25,7 @@ The last machine in Zero to root is a real Linux computer, a [Daytona](https://d
 
 ## The scoreboard
 
-Every finished game saves a result: near misses, best scores, win rates and the decisions people get wrong most. Only the owner can see it. The server checks a private key, and only the key's hash is in this repository.
+Every finished game saves a result: near misses, best scores, win rates and the decisions people get wrong most. The page also lists every session, including rooms that were opened and never started or left midway, and how far each one got. Only the owner can see it. The server checks a private key, and only the key's hash is in this repository.
 
 ## Stack
 - **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.

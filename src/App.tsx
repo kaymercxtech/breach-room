@@ -137,7 +137,7 @@ function Room({ code }: { code: string }) {
         <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={20} autoFocus />
         <button disabled={!name.trim()}>Join</button>
       </form>
-      <p>Your name and score are saved for Kaymerc X, who made this game. Other players only see them in this room. A nickname is fine.</p>
+      <p>Your name, your score and how far you get are saved for Kaymerc X, who made this game. Other players only see them in this room. A nickname is fine.</p>
     </main>
   );
 

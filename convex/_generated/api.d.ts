@@ -19,6 +19,7 @@ import type * as results from "../results.js";
 import type * as root from "../root.js";
 import type * as scenario from "../scenario.js";
 import type * as score from "../score.js";
+import type * as sessions from "../sessions.js";
 import type * as sim from "../sim.js";
 
 import type {
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   root: typeof root;
   scenario: typeof scenario;
   score: typeof score;
+  sessions: typeof sessions;
   sim: typeof sim;
 }>;
 

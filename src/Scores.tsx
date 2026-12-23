@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
+import Sessions from "./Sessions";
 import { ownerKey } from "./owner";
 import { clock, fail } from "./shared";
 
@@ -44,6 +45,7 @@ export default function Scores({ rooms }: { rooms: RoomInfo[] }) {
         </div>
       </header>
       <main className="scores">
+        <Sessions title={title} />
         <section>
           <h2>So close</h2>
           {data.close.length ? (
