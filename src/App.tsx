@@ -20,7 +20,7 @@ const rooms: { id: RoomId; who: Who; name: string; title: string; blurb: string;
   { id: "duel", who: "zanele", name: "Zanele", title: "Attack and defend", how: "Terminal, two sides, up to 12 minutes",
     blurb: "Pick a side on a simulated network. One team breaks in and hides. The other hunts them through the traces they really leave." },
   { id: "box", who: "kit", name: "Kit", title: "Zero to root", how: "Terminal, five flags, 20 to 35 minutes",
-    blurb: "Start with nothing. Build your own setup, get one person to let you in, then climb from their account to the most protected machine they own." },
+    blurb: "Start with nothing. Build your own setup, get one person to let you in, then climb from their account to the most protected machine they own. That last one is a real Linux computer, sealed off and run by Daytona." },
   { id: "boss", who: "victor", name: "Victor", title: "The boss on the line", how: "8 decisions, 10 minutes",
     blurb: "Your boss calls and wants R2.4 million paid before four. It sounds exactly like him." },
   { id: "board", who: "johan", name: "Johan", title: "Boardroom crisis", how: "8 trade-offs, 10 minutes",
@@ -95,7 +95,7 @@ function Home() {
         <button className="quiet">Join a team</button>
         {ownerKey && <a className="toscores" href="#scores">Your scoreboard</a>}
       </form>
-      <p className="small">The companies and people are made up, and their voices are computer-made. The network is simulated, so nothing you type reaches a real computer. Training, not legal advice.</p>
+      <p className="small">The companies and people are made up, and their voices are computer-made. The networks are simulated. The one real computer, at the end of Zero to root, is sealed off from the internet, holds only made-up files and is thrown away after each game. Training, not legal advice.</p>
       <p className="credit">Created by Kaymerc X</p>
     </main>
     </>

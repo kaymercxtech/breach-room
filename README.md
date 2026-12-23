@@ -21,7 +21,7 @@ One button on the main page starts a 90-second game: spot the intruder, see what
 
 ## The real machine
 
-The last machine in Zero to root is a real Linux computer, a [Daytona](https://daytona.io) sandbox. A Convex action starts it when a team becomes root, and what they type runs in its shell. It is sealed: created with all network access blocked, checked for a way out before anyone may use it, limited in time and output, and destroyed when the game ends. It holds only made-up files. Without a `DAYTONA_API_KEY` in Convex, or if anything fails, the team gets the simulated machine and can still finish.
+The last machine in Zero to root is a real Linux computer, a [Daytona](https://daytona.io) sandbox. A Convex action starts it when a team becomes root, and what they type runs in its shell. It is sealed: what players type runs as a limited user in a network space of its own with no connection, that seal is checked before anyone may use the machine, commands are limited in time and output, and the machine is destroyed when the game ends. It holds only made-up files. Without a `DAYTONA_API_KEY` in Convex, or if anything fails, the team gets the simulated machine and can still finish.
 
 ## The scoreboard
 
