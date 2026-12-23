@@ -48,7 +48,7 @@ export function CallCard({ call, talking, onReplay }: { call: Call; talking: boo
       <div>
         <h3>{call.name}, {call.role}</h3>
         <p>{call.text}</p>
-        <button className="link" onClick={onReplay}>Play again</button>
+        <button className="link" onClick={onReplay}>Hear it again</button>
       </div>
     </article>
   );

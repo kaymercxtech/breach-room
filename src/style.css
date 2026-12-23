@@ -184,8 +184,6 @@ a { color: var(--action); }
 @media (max-width: 720px) { .rooms .door { grid-column: 1 / -1; } }
 
 .toscores { align-self: center; margin-left: 8px; font-weight: 600; }
-.tick { display: flex; align-items: center; gap: 9px; cursor: pointer; }
-.tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
 .scoretop { background: #030c08; color: #fff; }
 .scoretop > div { max-width: 1040px; margin: 0 auto; padding: 32px 16px 30px; }
 .scoretop a { color: var(--hazard); font: 700 1.9rem/1 "Barlow Condensed", sans-serif; text-decoration: none; }
@@ -224,4 +222,38 @@ a { color: var(--action); }
   .pair { grid-template-columns: 1fr; }
   .scores .lvl { display: none; }
   .scores th, .scores td { padding-right: 10px; }
+}
+
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 22px 0 0; }
+.go > button { background: var(--hazard); border-color: var(--hazard); color: var(--ink); font-size: 1.2rem; padding: 14px 28px; }
+.go > button.quiet { background: transparent; border-color: #fff; color: #fff; }
+.hero .go { max-width: 560px; } .hero .go a, .quick .go a { color: #fff; }
+.quick { min-height: 100vh; background: #030c08; color: #fff; }
+.quick header { display: flex; align-items: center; gap: 24px; padding-bottom: 18px; }
+.quick .time { font-size: 4.4rem; line-height: .9; color: var(--hazard); font-variant-numeric: tabular-nums; min-width: 2.1em; }
+.quick.urgent .time { color: #ff6b5e; }
+.quick header .quiet, .quick .clues button { border-color: #ffffff80; color: #fff; }
+.loot { flex: 1; } .loot p { margin: 0 0 6px; } .loot b { font-variant-numeric: tabular-nums; }
+.loot span { display: block; height: 12px; background: #17352a; } .loot i { display: block; height: 100%; background: #ff6b5e; }
+.spot { display: grid; grid-template-columns: 1fr 290px; gap: 40px; padding-top: 18px; }
+.spot h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); margin-bottom: 10px; outline: 0; }
+.quick .count { color: var(--hazard); font-weight: 600; margin-bottom: 6px; }
+.quick .hint { font-size: 1.15rem; max-width: 36em; }
+.spot ul { list-style: none; padding: 0; margin: 20px 0 0; }
+.spot li { margin-bottom: 10px; }
+.spot li button { width: 100%; text-align: left; font: 400 .98rem/1.45 "JetBrains Mono", monospace; background: #0b2118; border: 2px solid #2b6b52; color: #d8f5e7; padding: 14px 16px; }
+.spot li button:hover:enabled { background: #12382a; border-color: var(--hazard); }
+.spot li p { margin: 6px 0 14px; } .spot li p b { color: #ff9a8f; }
+.quick button:focus-visible, .quick a:focus-visible, .hero button:focus-visible, .hero a:focus-visible { outline-color: #fff; }
+.spot aside .call { flex-direction: column; background: none; padding: 0; margin: 0; }
+.spot aside .face { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; }
+.clues { margin-top: 44px; } .clues ol { padding-left: 1.3em; } .clues li { margin-bottom: 16px; } .clues li p { margin: 4px 0 0; }
+.clues code { font: 700 .95rem/1.45 "JetBrains Mono", monospace; color: #8fe0b8; overflow-wrap: anywhere; }
+.quick .clues button { background: transparent; }
+@media (max-width: 760px) {
+  .quick header { gap: 10px 16px; flex-wrap: wrap; position: sticky; top: 0; background: #030c08; padding: 8px 0 12px; z-index: 1; }
+  .quick .time { font-size: 3rem; } .quick header .quiet { padding: 4px 10px; } .loot { order: 3; flex-basis: 100%; }
+  .quick header .time { flex: 1; }
+  .spot { grid-template-columns: 1fr; gap: 14px; padding-top: 6px; } .spot aside { order: -1; }
+  .spot aside .call { flex-direction: row; } .spot aside .face { width: 76px; height: 76px; border-radius: 50%; } .spot aside h3 { font-size: 1.05rem; } .spot aside p { margin-bottom: 4px; }
 }

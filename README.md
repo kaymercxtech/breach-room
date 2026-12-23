@@ -15,9 +15,13 @@ The three story rooms have eight decisions each, and every choice makes the news
 
 The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 
+## Play now
+
+One button on the main page starts a 90-second game: spot the intruder, see what he is taking, throw him out. No name and no typing. The puzzle changes each time, and its answers and clock stay on the server.
+
 ## The scoreboard
 
-`/#scores` shows near misses, the best scores in each room, win rates and the decisions people get wrong most. A result is saved when a game ends and appears for everyone at once. Players are told before they join, and can keep their name off it. Games played before the scoreboard existed count without names. To take a rude name off, set `hidden` to true on its row in the `results` table.
+Every finished game saves a result: near misses, best scores, win rates and the decisions people get wrong most. Only the owner can see it. The server checks a private key, and only the key's hash is in this repository.
 
 ## Stack
 - **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.

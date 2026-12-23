@@ -1,4 +1,4 @@
-// The public scoreboard. One result is saved for each team that finished a game.
+// The scoreboard, for the owner only. One result is saved for each team that finished a game.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -64,8 +64,7 @@ export async function record(ctx: MutationCtx, roomId: Id<"rooms">, at = Date.no
   for (const { players, ...rest } of await entriesFor(ctx, room)) {
     await ctx.db.insert("results", {
       ...rest, roomId, at, scenario: kind(room), level: levelOf(room), used: Math.round(usedMs / 1000), size: players.length,
-      // Only people who were told about the scoreboard and did not opt out are named.
-      names: players.filter((p) => p.listed).map((p) => p.name),
+      names: players.filter((p) => p.listed !== false).map((p) => p.name),
     });
   }
 }
@@ -90,21 +89,34 @@ export const catchUp = internalMutation({
   },
 });
 
+// The key itself is not in this repository. It is 128 random bits, so its hash gives nothing away.
+const OWNER = "d66090275880f19f9fc45932797e0c8aee443ce7459a53edf93ad7deb07cddaa";
+async function isOwner(key: string) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("") === OWNER;
+}
+
 const LATEST = 1000;
 const TOP = 10;
 
 export const board = query({
-  args: {},
-  handler: async (ctx) => {
-    // To take a rude name off the page, set hidden to true on its row in the Convex dashboard.
+  args: { key: v.string() },
+  handler: async (ctx, { key }) => {
+    if (!(await isOwner(key))) return null;
+    // To leave a result off the lists, set hidden to true on its row in the Convex dashboard.
     const all = await ctx.db.query("results").order("desc").take(LATEST);
     const rank = (a: Doc<"results">, b: Doc<"results">) => Number(b.won) - Number(a.won) || b.score - a.score || a.used - b.used;
     // How far along the way to winning. The boardroom is won at 70, not 100.
     const near = (r: Doc<"results">) => Math.min(99, Math.round(r.scenario === "board" ? (r.score / 70) * 100 : r.score));
-    const row = (r: Doc<"results">) => ({
-      id: r._id, names: r.names, others: r.size - r.names.length, scenario: r.scenario, side: r.side ?? null,
-      level: r.level, won: r.won, score: r.score, note: r.note, used: r.used, near: near(r),
-    });
+    const row = async (r: Doc<"results">) => {
+      // Read from the players, so games saved while the page was public have names too.
+      const players = await ctx.db.query("players").withIndex("by_room", (q) => q.eq("roomId", r.roomId)).take(8);
+      const names = players.filter((p) => p.listed !== false && (!r.side || (p.side ?? "blue") === r.side)).map((p) => p.name);
+      return {
+        id: r._id, names, others: Math.max(0, r.size - names.length), scenario: r.scenario, side: r.side ?? null,
+        level: r.level, won: r.won, score: r.score, note: r.note, used: r.used, near: near(r),
+      };
+    };
     const seen = all.filter((r) => !r.hidden);
     const ids = Object.keys(scenarios) as ScenarioId[];
     const tally = new Map<string, { scenario: ScenarioId; title: string; right: number; games: number }>();
@@ -123,8 +135,8 @@ export const board = query({
         const mine = all.filter((r) => r.scenario === id);
         return { id, games: mine.length, won: mine.filter((r) => r.won).length, close: mine.filter((r) => r.close).length };
       }),
-      close: seen.filter((r) => r.close).sort((a, b) => near(b) - near(a) || b.at - a.at).slice(0, 8).map(row),
-      top: ids.map((id) => ({ id, rows: seen.filter((r) => r.scenario === id && r.score > 0).sort(rank).slice(0, TOP).map(row) })),
+      close: await Promise.all(seen.filter((r) => r.close).sort((a, b) => near(b) - near(a) || b.at - a.at).slice(0, 8).map(row)),
+      top: await Promise.all(ids.map(async (id) => ({ id, rows: await Promise.all(seen.filter((r) => r.scenario === id && r.score > 0).sort(rank).slice(0, TOP).map(row)) }))),
       hard: [...tally.values()].filter((t) => t.right < t.games).sort((a, b) => a.right / a.games - b.right / b.games || b.games - a.games).slice(0, 5),
     };
   },

@@ -20,7 +20,7 @@ export default defineSchema({
     name: v.string(),
     token: v.string(),
     side: v.optional(sideValidator),
-    listed: v.optional(v.boolean()), // true when they were told about the scoreboard and stayed on it
+    listed: v.optional(v.boolean()), // false when they asked to be left off the scoreboard
   }).index("by_room", ["roomId"]),
   votes: defineTable({
     roomId: v.id("rooms"),
@@ -55,6 +55,17 @@ export default defineSchema({
     picks: v.optional(v.array(v.object({ id: v.string(), right: v.boolean() }))),
     hidden: v.optional(v.boolean()),
   }).index("by_room", ["roomId"]),
+  // Play now runs. No name is kept.
+  sprints: defineTable({
+    token: v.string(),
+    startedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    step: v.number(),
+    misses: v.array(v.string()),
+    puzzle: v.array(v.array(v.object({ id: v.string(), text: v.string(), why: v.string(), right: v.boolean() }))),
+    won: v.optional(v.boolean()),
+    copied: v.optional(v.number()),
+  }),
   terminal: defineTable({
     roomId: v.id("rooms"),
     side: sideValidator,

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
+import { ownerKey } from "./owner";
 import { clock } from "./shared";
 
-type Data = FunctionReturnType<typeof api.results.board>;
+type Data = NonNullable<FunctionReturnType<typeof api.results.board>>;
 type Row = Data["close"][number];
 type RoomInfo = { id: Row["scenario"]; title: string };
 
@@ -16,9 +17,10 @@ const level = (r: Row) => r.level[0].toUpperCase() + r.level.slice(1);
 const side = (r: Row) => (r.side ? (r.side === "red" ? "Attack, " : "Defence, ") : "");
 
 export default function Scores({ rooms }: { rooms: RoomInfo[] }) {
-  const data = useQuery(api.results.board);
+  const data = useQuery(api.results.board, { key: ownerKey });
   const [picked, setPicked] = useState<RoomInfo["id"] | null>(null);
-  if (!data) return <main><p>Loading…</p></main>;
+  if (data === undefined) return <main><p>Loading…</p></main>;
+  if (data === null) return <main><p>This page is private. <a href="#">Go to the game</a></p></main>;
   const title = (id: string) => rooms.find((r) => r.id === id)!.title;
   const busiest = [...data.rooms].sort((a, b) => b.games - a.games)[0].id;
   const shown = picked ?? busiest;

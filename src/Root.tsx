@@ -26,7 +26,7 @@ export default function Root({ code, left, players }: { code: string; left: numb
     <main className="report wide">
       <h1>{got === 5 ? "Root, crown and report. Job done." : `Time is up. You found ${got} of 5 flags.`}</h1>
       <p className="lead">{report.score} out of 100 in {clock(report.used)}. {report.lost ? `You lost ${report.lost} points to mistakes, hints or loose ends.` : "You did not lose a single point."}</p>
-      <p><CopyButton text={share} label="Copy result" done="Result copied" /><a className="again" href="#scores">See the scoreboard</a><a className="again" href="#">Play another room</a></p>
+      <p><CopyButton text={share} label="Copy result" done="Result copied" /><a className="again" href="#">Play another room</a></p>
       <h2>How they could have stopped you</h2>
       {report.flags.map((f) => (
         <article className={f.got ? "review good" : "review"} key={f.id}>

@@ -1,3 +1,4 @@
+import "./owner"; // first, so the private key never reaches the tools below
 import { createRoot } from "react-dom/client";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import * as Sentry from "@sentry/react";
