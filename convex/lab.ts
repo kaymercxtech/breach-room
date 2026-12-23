@@ -37,7 +37,24 @@ async function shell(url: string, script: string, timeout: number): Promise<stri
   return String(r.result ?? "");
 }
 
+// Daytona is asked to block the network, but some account levels ignore that for a single machine.
+// So what players type also runs in its own network space, which has no connection at all. Neither
+// way lets a player back out: the first has no rights outside its space, the second can never gain any.
+const seals: Record<string, string> = {
+  own: "unshare -Urn",
+  sudo: "sudo -n unshare -n setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs",
+  none: "", // only when the machine itself has no way out
+};
+const checkSeal = Object.entries(seals).filter(([, how]) => how).map(([id, how]) => `
+[ -z "$SEAL" ] && ${how} bash -c '
+  [ "$(tail -n +3 /proc/net/dev | grep -vc "lo:")" = 0 ] || exit 1
+  timeout 4 bash -c "exec 3<>/dev/tcp/1.1.1.1/443" 2>/dev/null && exit 1
+  sudo -n true 2>/dev/null && exit 1
+  cat /srv/archive/.flag >/dev/null || exit 1' >/tmp/.why 2>&1 && SEAL=${id}
+[ -z "$SEAL" ] && echo "WHY ${id}: $(head -c 120 /tmp/.why | tr "\n" " ")"`).join("");
+
 const seed = (flag: string, payroll: string) => `
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 S=$(sudo -n true 2>/dev/null && echo "sudo -n")
 $S mkdir -p /srv/archive/regions /srv/payroll && $S chmod -R 777 /srv || exit 1
 cd /srv
@@ -48,19 +65,24 @@ done
 echo "Backed up every night. The old proof of access is still in this folder somewhere. Hide it better." > archive/readme.txt
 echo "${flag}" > archive/.flag
 echo "Everyone's salary. Auditors only. Ref ${payroll}" > payroll/salaries.txt
-for host in 1.1.1.1 github.com; do timeout 4 bash -c "exec 3<>/dev/tcp/$host/443" 2>/dev/null && echo "OPEN $host"; done
+SEAL=""${checkSeal}
+if [ -z "$SEAL" ]; then
+  SEAL=none
+  for host in 1.1.1.1 github.com; do timeout 4 bash -c "exec 3<>/dev/tcp/$host/443" 2>/dev/null && SEAL=OPEN; done
+fi
+echo "SEAL=$SEAL"
 echo SEEDED $(whoami) $(uname -sr)
 `;
 
-const wrap = (line: string, cwd: string) => `
-S=$(sudo -n true 2>/dev/null && echo "sudo -n")
+const wrap = (line: string, cwd: string, seal: string) => `
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 cd "$(echo ${b64(cwd)} | base64 -d)" 2>/dev/null || cd /srv
-echo ${b64(line)} | base64 -d > /tmp/.line; rm -f /tmp/.out; touch /tmp/.out
+echo ${b64(line)} | base64 -d > /tmp/.line; rm -f /tmp/.out; touch /tmp/.out; rm -f /tmp/.cwd; touch /tmp/.cwd; chmod 666 /tmp/.cwd /tmp/.line
 ulimit -f 20000
-$S env HOME=/root TERM=dumb timeout -k 1 8 bash --norc -c 'trap "pwd > /tmp/.cwd" EXIT; . /tmp/.line' > /tmp/.out 2>&1 < /dev/null
+${seals[seal]} env HOME=/srv TERM=dumb timeout -k 1 8 bash --norc -c 'trap "pwd > /tmp/.cwd" EXIT; . /tmp/.line' > /tmp/.out 2>&1 < /dev/null
 [ $? = 124 ] && echo "(stopped after 8 seconds)" >> /tmp/.out
 head -c ${MAX_OUT} /tmp/.out
-printf '\\n@@%s' "$(cat /tmp/.cwd 2>/dev/null || echo /srv)"
+printf '\\n@@%s' "$(head -c 400 /tmp/.cwd 2>/dev/null)"
 `;
 
 // ---- called from root.ts ----
@@ -98,11 +120,11 @@ export const started = internalMutation({
 });
 
 export const ready = internalMutation({
-  args: { labId: v.id("labs"), note: v.string() },
-  handler: async (ctx, { labId, note }) => {
+  args: { labId: v.id("labs"), seal: v.string(), note: v.string() },
+  handler: async (ctx, { labId, seal, note }) => {
     const lab = await ctx.db.get("labs", labId);
     if (!lab || lab.state !== "starting") return; // the team has already moved on without it
-    await ctx.db.patch("labs", labId, { state: "ready", note });
+    await ctx.db.patch("labs", labId, { state: "ready", seal, note });
     if (!lab.roomId) await ctx.scheduler.runAfter(0, internal.lab.check, { labId });
   },
 });
@@ -137,9 +159,10 @@ export const prepare = internalAction({
       const url = `${String(box.toolboxProxyUrl).replace(/\/$/, "")}/${sandboxId}`;
       await ctx.runMutation(internal.lab.started, { labId, sandboxId, url });
       const out = await shell(url, seed(lab.flag, lab.payroll), 20);
-      if (/^OPEN/m.test(out)) throw new Error(`Not sealed: ${out.match(/^OPEN .*/m)![0]}`);
-      if (!out.includes("SEEDED")) throw new Error(`Could not set up the files: ${out.slice(0, 150)}`);
-      await ctx.runMutation(internal.lab.ready, { labId, note: `Ready in ${((Date.now() - begun) / 1000).toFixed(1)} s. ${out.trim().split("\n").at(-1)}` });
+      const seal = out.match(/^SEAL=(\w+)$/m)?.[1] ?? "";
+      if (!out.includes("SEEDED") || !seal) throw new Error(`Could not set up the files: ${out.slice(0, 200)}`);
+      if (!(seal in seals)) throw new Error(`Not sealed. ${(out.match(/^WHY .*$/gm) ?? []).join(" ")}`);
+      await ctx.runMutation(internal.lab.ready, { labId, seal, note: `Ready in ${((Date.now() - begun) / 1000).toFixed(1)} s. ${out.trim().split("\n").at(-1)}` });
     } catch (e) {
       console.error("Lab did not start", e);
       await ctx.runMutation(internal.lab.failed, { labId, note: String(e instanceof Error ? e.message : e).slice(0, 300) });
@@ -154,10 +177,10 @@ export const run = internalAction({
     const lab = await ctx.runQuery(internal.lab.get, { labId });
     if (!lab?.url) return;
     try {
-      const raw = await shell(lab.url, wrap(line, lab.cwd ?? "/srv"), 14);
+      const raw = await shell(lab.url, wrap(line, lab.cwd ?? "/srv", lab.seal ?? "own"), 14);
       const cut = raw.lastIndexOf("\n@@");
       if (cut < 0) throw new Error("The machine gave no answer");
-      await ctx.runMutation(internal.lab.answered, { labId, rowId, by, text: raw.slice(0, cut).trimEnd(), cwd: raw.slice(cut + 3).trim() });
+      await ctx.runMutation(internal.lab.answered, { labId, rowId, by, text: raw.slice(0, cut).trimEnd(), cwd: raw.slice(cut + 3).trim() || "/srv" });
     } catch (e) {
       console.error("Lab command failed", e);
       await ctx.runMutation(internal.lab.answered, { labId, rowId, by, text: null, cwd: String(e instanceof Error ? e.message : e).slice(0, 300) });
@@ -207,8 +230,8 @@ export const check = internalAction({
     const lab = await ctx.runQuery(internal.lab.get, { labId });
     let note = "";
     try {
-      const raw = await shell(lab!.url!, wrap("cd archive && whoami && cat .flag", "/srv"), 14);
-      note = raw.includes(lab!.flag) && raw.endsWith("@@/srv/archive") ? `Works. ${lab!.note}` : `Odd answer: ${raw.slice(0, 200)}`;
+      const raw = await shell(lab!.url!, wrap("cd archive && whoami && cat .flag; timeout 4 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443' 2>/dev/null && echo GOT-OUT", "/srv", lab!.seal!), 14);
+      note = raw.includes(lab!.flag) && raw.endsWith("@@/srv/archive") && !raw.includes("GOT-OUT") ? `Works, sealed (${lab!.seal}). ${lab!.note}` : `Odd answer: ${raw.slice(0, 200)}`;
     } catch (e) { note = `Commands fail: ${String(e instanceof Error ? e.message : e).slice(0, 250)}`; }
     await ctx.runMutation(internal.lab.failed, { labId, note });
   },

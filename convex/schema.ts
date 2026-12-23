@@ -62,6 +62,7 @@ export default defineSchema({
     sandboxId: v.optional(v.string()),
     url: v.optional(v.string()),
     cwd: v.optional(v.string()),
+    seal: v.optional(v.string()), // how its network was closed off
     flag: v.string(),
     payroll: v.string(),
     runs: v.number(),
