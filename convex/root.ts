@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { boxPrompt, boxScore, flagInfo, lureResult, runBox } from "./box";
 import { findRoom } from "./game";
+import { record } from "./results";
 import { characters, scenarios } from "./scenario";
 
 const LURE_MS = 12_000;
@@ -31,7 +32,10 @@ export const command = mutation({
     await ctx.db.insert("terminal", { roomId: room._id, side: "red", by: player.name, prompt, line: clean, out: out.text, kind: out.kind });
     await ctx.db.patch("boxes", doc._id, { box });
     if (out.reply) await ctx.scheduler.runAfter(LURE_MS, internal.root.reply, { roomId: room._id });
-    if (box.done) await ctx.db.patch("rooms", room._id, { endedAt: Date.now() });
+    if (box.done) {
+      await ctx.db.patch("rooms", room._id, { endedAt: Date.now() });
+      await record(ctx, room._id);
+    }
   },
 });
 
@@ -54,7 +58,9 @@ export const timeUp = internalMutation({
   args: { roomId: v.id("rooms") },
   handler: async (ctx, { roomId }) => {
     const room = await ctx.db.get("rooms", roomId);
-    if (room && !room.endedAt) await ctx.db.patch("rooms", roomId, { endedAt: Date.now() });
+    if (!room || room.endedAt) return;
+    await ctx.db.patch("rooms", roomId, { endedAt: Date.now() });
+    await record(ctx, roomId);
   },
 });
 

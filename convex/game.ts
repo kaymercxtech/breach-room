@@ -3,7 +3,9 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { boardScore, characters, durationOf, meterNames, paceOf, scenarios, type Meters, type ScenarioId } from "./scenario";
+import { characters, durationOf, meterNames, paceOf, scenarios, type Meters } from "./scenario";
+import { decisionsFor, kind, levelOf, storyScore } from "./score";
+import { record } from "./results";
 import { newBox } from "./box";
 import { scenarioId } from "./schema";
 import { levelValidator, newWorld, sideValidator } from "./sim";
@@ -13,12 +15,6 @@ const MAX_STEPS = 8;
 const BREATHER_MS = 10_000; // time to see what a decision led to before the next one
 const EVIDENCE_LEAD_S = 7; // evidence lands just before the decision it belongs to
 export const BEAT_MS = 4000;
-const kind = (room: Doc<"rooms">): ScenarioId => room.scenario ?? "leak";
-const levelOf = (room: Doc<"rooms">) => room.level ?? "guided";
-// On the harder levels some decisions swap in subtler options.
-const decisionsFor = (room: Doc<"rooms">) => scenarios[kind(room)].decisions.map((d) => ({
-  ...d, options: levelOf(room) !== "guided" && d.hard ? d.hard : d.options,
-}));
 
 export async function findRoom(ctx: QueryCtx, code: string) {
   return await ctx.db.query("rooms").withIndex("by_code", (q) => q.eq("code", code.toUpperCase())).unique();
@@ -47,8 +43,8 @@ export const createRoom = mutation({
 });
 
 export const join = mutation({
-  args: { code: v.string(), name: v.string(), token: v.string() },
-  handler: async (ctx, { code, name, token }) => {
+  args: { code: v.string(), name: v.string(), token: v.string(), listed: v.optional(v.boolean()) },
+  handler: async (ctx, { code, name, token, listed }) => {
     const room = await findRoom(ctx, code);
     if (!room) throw new Error("Room not found");
     const { players } = await inRoom(ctx, room);
@@ -58,7 +54,7 @@ export const join = mutation({
     if (!base) throw new Error("Enter a name");
     let clean = base;
     for (let n = 2; players.some((p) => p.name === clean); n++) clean = `${base} ${n}`;
-    await ctx.db.insert("players", { roomId: room._id, name: clean, token });
+    await ctx.db.insert("players", { roomId: room._id, name: clean, token, listed });
   },
 });
 
@@ -71,6 +67,9 @@ export const start = mutation({
     if (!players.some((p) => p.token === token)) throw new Error("Join the room first");
     if (room.startedAt) return;
     await ctx.db.patch("rooms", room._id, { startedAt: Date.now() });
+    if (kind(room) !== "box" && kind(room) !== "duel") {
+      await ctx.scheduler.runAfter(durationOf(kind(room), levelOf(room)), internal.results.timeUp, { roomId: room._id });
+    }
     if (kind(room) === "box") {
       await ctx.db.insert("boxes", { roomId: room._id, box: newBox(levelOf(room)) });
       await ctx.scheduler.runAfter(durationOf("box", levelOf(room)), internal.root.timeUp, { roomId: room._id });
@@ -123,6 +122,7 @@ async function lockIn(ctx: MutationCtx, o: Open, votes: { decisionId: string; op
 
   if (o.answers.length + 1 === o.decisions.length) {
     await ctx.db.patch("rooms", o.room._id, { endedAt: Date.now() });
+    await record(ctx, o.room._id);
     return;
   }
   // Everything due so far is decided, so bring the next part of the story forward.
@@ -181,16 +181,7 @@ export const state = query({
     const hands = id === "duel" || id === "box";
     const over = !!room.startedAt && (!!room.endedAt || (!hands && real >= durationMs));
     const nameOf = (pid: string) => players.find((p) => p._id === pid)?.name ?? "Someone";
-    const picked = (decisionId: string) =>
-      decisions.find((d) => d.id === decisionId)?.options.find((o) => o.id === answers.find((a) => a.decisionId === decisionId)?.optionId);
-
-    const board = scenario.meters
-      ? boardScore(scenario.meters, decisions.map((d) => picked(d.id)?.effects
-          ?? (over ? { ops: -10, cash: -10, trust: -10, legal: -10 } : { ops: 0, cash: 0, trust: 0, legal: 0 })))
-      : null;
-    const score = board?.score ?? Math.round(decisions.reduce((sum, d) => sum + (picked(d.id)?.points ?? 0), 0) * 4 / Math.max(1, decisions.length));
-    const bars = board ? [70, 58, 45] : [100, 75, 40];
-    const grade = bars.filter((b) => score < b).length;
+    const { board, picked, score, grade } = storyScore(room, answers, over);
 
     return {
       scenario: id,

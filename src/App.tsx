@@ -5,6 +5,7 @@ import { api } from "../convex/_generated/api";
 import Duel, { Gauge } from "./Duel";
 import { Hacker, Rain } from "./Hacker";
 import Root from "./Root";
+import Scores from "./Scores";
 import Face, { type Who } from "./Face";
 import { CallCard, CopyButton, clock, fail, token, useCalls } from "./shared";
 import { hush, unlockSound } from "./sound";
@@ -38,6 +39,7 @@ export default function App() {
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   }, []);
+  if (code === "SCORES") return <Scores rooms={rooms} />;
   return code ? <Room key={code} code={code} /> : <Home />;
 }
 
@@ -87,6 +89,7 @@ function Home() {
       <form className="joinbar" onSubmit={(e) => { e.preventDefault(); if (join.trim()) { unlockSound(); location.hash = join.trim(); } }}>
         <input aria-label="Room code" placeholder="Room code" value={join} onChange={(e) => setJoin(e.target.value.toUpperCase())} maxLength={5} />
         <button className="quiet">Join a team</button>
+        <a className="toscores" href="#scores">See the scoreboard</a>
       </form>
       <p className="small">The companies and people are made up, and their voices are computer-made. The network is simulated, so nothing you type reaches a real computer. Training, not legal advice.</p>
       <p className="credit">Created by Kaymerc X</p>
@@ -99,6 +102,7 @@ function Room({ code }: { code: string }) {
   const [now, setNow] = useState(Date.now());
   const [tick, setTick] = useState(0);
   const [name, setName] = useState("");
+  const [listed, setListed] = useState(true);
   const fresh = useQuery(api.game.state, { code, tick, token });
   // Each tick is a new subscription, so keep the last answer while the next one loads.
   const last = useRef(fresh);
@@ -126,10 +130,12 @@ function Room({ code }: { code: string }) {
     <main className="lobby">
       <h1>{data.title}</h1>
       <p className="lead">Room {code}, {level.toLowerCase()}.</p>
-      <form className="joinbar" onSubmit={(e) => { e.preventDefault(); unlockSound(); join({ code, name, token }).catch(fail); }}>
+      <form className="joinbar" onSubmit={(e) => { e.preventDefault(); unlockSound(); join({ code, name, token, listed }).catch(fail); }}>
         <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={20} autoFocus />
         <button disabled={!name.trim()}>Join</button>
       </form>
+      <p>When the game ends, this name and your team's score go on the <a href="#scores">public scoreboard</a>. A nickname is fine.</p>
+      <label className="tick"><input type="checkbox" checked={!listed} onChange={(e) => setListed(!e.target.checked)} />Keep my name off the scoreboard</label>
     </main>
   );
 
@@ -238,7 +244,7 @@ function Report({ code, data, report }: { code: string; data: State; report: Non
         {data.meters && <div className="meters">{data.meters.map((m) => <Gauge key={m.name} {...m} />)}</div>}
         {data.meters && <p className="small">Half your score is your weakest meter. The other half is the average.</p>}
         <CopyButton text={share} label="Copy result" done="Result copied" />
-        <a className="again" href="#">Try another room</a>
+        <a className="again" href="#scores">See the scoreboard</a><a className="again" href="#">Try another room</a>
       </section>
 
       {report.twist && <p className="twist">{report.twist}</p>}

@@ -13,5 +13,6 @@
 - Checked the match balance by running hundreds of computer-against-computer games. Played every room on a local backend, including running out of time.
 - Fourth pass: longer and deeper. Eight decisions in each story room, with consequences shown as they happen. A vault-code puzzle in attack and defend, a counter-move for defenders, and matches of up to 12 minutes.
 - New room, Zero to root: a simulated company to break into from an empty setup, with five flags, a shared shell and a report on how each step could have been stopped. Played start to finish by two players on a local backend.
+- Public scoreboard at #scores, updated live by Convex: near misses, best scores in each room, win rates and the decisions people get wrong most. Players are told before they join and can keep their name off it.
 
 Live URL: https://breach-room-five.vercel.app

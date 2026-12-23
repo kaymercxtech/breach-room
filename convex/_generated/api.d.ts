@@ -11,8 +11,10 @@
 import type * as box from "../box.js";
 import type * as duel from "../duel.js";
 import type * as game from "../game.js";
+import type * as results from "../results.js";
 import type * as root from "../root.js";
 import type * as scenario from "../scenario.js";
+import type * as score from "../score.js";
 import type * as sim from "../sim.js";
 
 import type {
@@ -25,8 +27,10 @@ declare const fullApi: ApiFromModules<{
   box: typeof box;
   duel: typeof duel;
   game: typeof game;
+  results: typeof results;
   root: typeof root;
   scenario: typeof scenario;
+  score: typeof score;
   sim: typeof sim;
 }>;
 

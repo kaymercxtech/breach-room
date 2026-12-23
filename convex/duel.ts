@@ -5,6 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { BEAT_MS, findRoom } from "./game";
+import { record } from "./results";
 import { characters, scenarios } from "./scenario";
 import { beat as advance, clock, run, type Side, type World } from "./sim";
 
@@ -16,7 +17,10 @@ const sideOf = (p: Doc<"players">): Side => p.side ?? "blue";
 
 async function save(ctx: MutationCtx, match: Doc<"matches">, world: World) {
   await ctx.db.patch("matches", match._id, { world });
-  if (world.winner) await ctx.db.patch("rooms", match.roomId, { endedAt: Date.now() });
+  if (world.winner) {
+    await ctx.db.patch("rooms", match.roomId, { endedAt: Date.now() });
+    await record(ctx, match.roomId);
+  }
 }
 
 export const command = mutation({

@@ -15,6 +15,10 @@ The three story rooms have eight decisions each, and every choice makes the news
 
 The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). No command reaches a real computer, the tools contain no working attack code, and outside addresses come from ranges reserved for documentation. A training game, not legal advice.
 
+## The scoreboard
+
+`/#scores` shows near misses, the best scores in each room, win rates and the decisions people get wrong most. A result is saved when a game ends and appears for everyone at once. Players are told before they join, and can keep their name off it. Games played before the scoreboard existed count without names. To take a rude name off, set `hidden` to true on its row in the `results` table.
+
 ## Stack
 - **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.
 - **Sentry**: browser error reporting and tracing

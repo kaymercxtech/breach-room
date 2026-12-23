@@ -20,6 +20,7 @@ export default defineSchema({
     name: v.string(),
     token: v.string(),
     side: v.optional(sideValidator),
+    listed: v.optional(v.boolean()), // true when they were told about the scoreboard and stayed on it
   }).index("by_room", ["roomId"]),
   votes: defineTable({
     roomId: v.id("rooms"),
@@ -37,6 +38,23 @@ export default defineSchema({
   // Attack-and-defend room: the pretend network, and what each side typed.
   matches: defineTable({ roomId: v.id("rooms"), world: worldValidator }).index("by_room", ["roomId"]),
   boxes: defineTable({ roomId: v.id("rooms"), box: boxValidator }).index("by_room", ["roomId"]),
+  // What the scoreboard shows. One row for each team that finished a game.
+  results: defineTable({
+    roomId: v.id("rooms"),
+    at: v.number(),
+    scenario: scenarioId,
+    level: levelValidator,
+    side: v.optional(sideValidator),
+    names: v.array(v.string()),
+    size: v.number(),
+    won: v.boolean(),
+    close: v.boolean(),
+    score: v.number(),
+    note: v.string(),
+    used: v.number(), // seconds
+    picks: v.optional(v.array(v.object({ id: v.string(), right: v.boolean() }))),
+    hidden: v.optional(v.boolean()),
+  }).index("by_room", ["roomId"]),
   terminal: defineTable({
     roomId: v.id("rooms"),
     side: sideValidator,

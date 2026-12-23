@@ -144,7 +144,7 @@ function DuelReport({ view, report, players }: { view: View; report: NonNullable
     <main className="report wide">
       <h1>{report.won ? "You won." : "You lost."} {report.ending}</h1>
       <p className="lead">{report.copied}% of the customer database got out. The company kept {report.uptime}% of its uptime. It took {clock(report.used)}.</p>
-      <p><CopyButton text={share} label="Copy result" done="Result copied" /><a className="again" href="#">Play again</a></p>
+      <p><CopyButton text={share} label="Copy result" done="Result copied" /><a className="again" href="#scores">See the scoreboard</a><a className="again" href="#">Play again</a></p>
       <h2>What really happened</h2>
       <p>Both sides' moves, in order. See what the other side was doing while you were looking elsewhere.</p>
       <div className="replay">
