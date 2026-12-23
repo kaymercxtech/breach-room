@@ -55,6 +55,19 @@ export default defineSchema({
     picks: v.optional(v.array(v.object({ id: v.string(), right: v.boolean() }))),
     hidden: v.optional(v.boolean()),
   }).index("by_room", ["roomId"]),
+  // The real machine at the end of Zero to root. One for each team that gets that far.
+  labs: defineTable({
+    roomId: v.optional(v.id("rooms")), // empty for the owner's test
+    state: v.union(v.literal("starting"), v.literal("ready"), v.literal("live"), v.literal("off")),
+    sandboxId: v.optional(v.string()),
+    url: v.optional(v.string()),
+    cwd: v.optional(v.string()),
+    flag: v.string(),
+    payroll: v.string(),
+    runs: v.number(),
+    busyUntil: v.number(),
+    note: v.string(),
+  }).index("by_room", ["roomId"]),
   // Play now runs. No name is kept.
   sprints: defineTable({
     token: v.string(),

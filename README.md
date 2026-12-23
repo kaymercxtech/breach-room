@@ -19,6 +19,10 @@ The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). No comm
 
 One button on the main page starts a 90-second game: spot the intruder, see what he is taking, throw him out. No name and no typing. The puzzle changes each time, and its answers and clock stay on the server.
 
+## The real machine
+
+The last machine in Zero to root is a real Linux computer, a [Daytona](https://daytona.io) sandbox. A Convex action starts it when a team becomes root, and what they type runs in its shell. It is sealed: created with all network access blocked, checked for a way out before anyone may use it, limited in time and output, and destroyed when the game ends. It holds only made-up files. Without a `DAYTONA_API_KEY` in Convex, or if anything fails, the team gets the simulated machine and can still finish.
+
 ## The scoreboard
 
 Every finished game saves a result: near misses, best scores, win rates and the decisions people get wrong most. Only the owner can see it. The server checks a private key, and only the key's hash is in this repository.

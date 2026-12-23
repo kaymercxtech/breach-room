@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
 import { ownerKey } from "./owner";
-import { clock } from "./shared";
+import { clock, fail } from "./shared";
 
 type Data = NonNullable<FunctionReturnType<typeof api.results.board>>;
 type Row = Data["close"][number];
@@ -18,6 +18,7 @@ const side = (r: Row) => (r.side ? (r.side === "red" ? "Attack, " : "Defence, ")
 
 export default function Scores({ rooms }: { rooms: RoomInfo[] }) {
   const data = useQuery(api.results.board, { key: ownerKey });
+  const test = useMutation(api.lab.test);
   const [picked, setPicked] = useState<RoomInfo["id"] | null>(null);
   if (data === undefined) return <main><p>Loading…</p></main>;
   if (data === null) return <main><p>This page is private. <a href="#">Go to the game</a></p></main>;
@@ -105,6 +106,11 @@ export default function Scores({ rooms }: { rooms: RoomInfo[] }) {
               </ol>
             ) : <p>No wrong calls yet in the boss or leaked file rooms.</p>}
           </div>
+        </section>
+        <section>
+          <h2>The real machine in Zero to root</h2>
+          <p>{data.lab ? `${new Date(data.lab.at).toLocaleString("en-ZA")}: ${data.lab.state === "off" ? "" : `${data.lab.state}. `}${data.lab.note}` : "Not used yet."}</p>
+          <button onClick={() => test({ key: ownerKey }).catch(fail)}>Test it now</button>
         </section>
         <a className="again" href="#">Play a room</a>
       </main>

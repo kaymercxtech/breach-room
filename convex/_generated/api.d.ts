@@ -12,6 +12,8 @@ import type * as box from "../box.js";
 import type * as crons from "../crons.js";
 import type * as duel from "../duel.js";
 import type * as game from "../game.js";
+import type * as lab from "../lab.js";
+import type * as owner from "../owner.js";
 import type * as quick from "../quick.js";
 import type * as results from "../results.js";
 import type * as root from "../root.js";
@@ -30,6 +32,8 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   duel: typeof duel;
   game: typeof game;
+  lab: typeof lab;
+  owner: typeof owner;
   quick: typeof quick;
   results: typeof results;
   root: typeof root;

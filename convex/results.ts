@@ -5,6 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { boxScore } from "./box";
+import { isOwner } from "./owner";
 import { durationOf, scenarios, type ScenarioId } from "./scenario";
 import { decisionsFor, kind, levelOf, storyScore } from "./score";
 import { DUEL_S } from "./sim";
@@ -89,13 +90,6 @@ export const catchUp = internalMutation({
   },
 });
 
-// The key itself is not in this repository. It is 128 random bits, so its hash gives nothing away.
-const OWNER = "d66090275880f19f9fc45932797e0c8aee443ce7459a53edf93ad7deb07cddaa";
-async function isOwner(key: string) {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("") === OWNER;
-}
-
 const LATEST = 1000;
 const TOP = 10;
 
@@ -126,7 +120,9 @@ export const board = query({
       t.games++; if (p.right) t.right++;
       tally.set(key, t);
     }
+    const lab = await ctx.db.query("labs").order("desc").first();
     return {
+      lab: lab && { at: lab._creationTime, state: lab.state, note: lab.note },
       games: all.length,
       players: all.reduce((n, r) => n + r.size, 0),
       won: all.filter((r) => r.won).length,

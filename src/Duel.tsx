@@ -45,7 +45,7 @@ export function Desktop({ left, view, send, setup }: { left: number; view: Omit<
   const input = useRef<HTMLInputElement>(null);
   const screen = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { screen.current?.scrollTo(0, screen.current.scrollHeight); }, [view.lines.at(-1)?.id]); // the list is capped, so its length stops changing
+  useEffect(() => { screen.current?.scrollTo(0, screen.current.scrollHeight); }, [view.lines.at(-1)?.id, view.lines.at(-1)?.out.length]); // the list is capped, so its length stops changing
 
   const go = (text: string) => {
     if (!text.trim()) return;

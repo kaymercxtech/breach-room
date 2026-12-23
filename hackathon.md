@@ -15,5 +15,6 @@
 - New room, Zero to root: a simulated company to break into from an empty setup, with five flags, a shared shell and a report on how each step could have been stopped. Played start to finish by two players on a local backend.
 - Scoreboard with near misses, best scores, win rates and the decisions people get wrong most, updated live by Convex. First public, then made private to the owner: the server checks a key.
 - Play now: a 90-second game from one button on the main page, with no name and no typing. Convex holds the answers and the clock, and a scheduled function ends each run.
+- Daytona: the last machine in Zero to root now runs in a sealed Daytona sandbox, driven by Convex actions, with the simulated machine as a fallback. Tested so far against a local stand-in for the Daytona API: normal play, a refused start and a machine lost mid-game.
 
 Live URL: https://breach-room-five.vercel.app

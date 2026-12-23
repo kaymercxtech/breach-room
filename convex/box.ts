@@ -352,6 +352,19 @@ export function runBox(b: Box, line: string, by: string, at: number): Out {
   }
 }
 
+// What the real machine printed, judged by the same rules as the simulated one.
+export function vaultResult(b: Box, by: string, at: number, sawFlag: boolean, sawPayroll: boolean): Out | null {
+  if (sawPayroll && !b.outOfScope) {
+    b.outOfScope = true; b.lost += 15;
+    b.log.push({ at, text: `${by} opened payroll, which was out of scope` });
+    return { kind: "bad", text: "You opened payroll. The letter said not to. A real client would end the job here. (-15 points)" };
+  }
+  if (!sawFlag || b.flags.some((f) => f.id === "crown")) return null;
+  b.flags.push({ id: "crown", at, by });
+  b.log.push({ at, text: `${by} took flag ${b.flags.length}: The crown` });
+  return { kind: "good", text: `FLAG ${b.flags.length} of 5: The crown. +20 points\nThat is the last one. Clean up, then report.` };
+}
+
 // The answer to an email, a little while after it was sent.
 export function lureResult(b: Box): Out | null {
   if (!b.sent || b.host) return null;
