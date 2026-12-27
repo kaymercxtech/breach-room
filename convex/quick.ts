@@ -20,7 +20,7 @@ const calls = [
 ] as const;
 
 const steps = [
-  { ask: "Someone is signed in who should not be. Which line is him?", hint: "Everyone on tonight's shift works from the Johannesburg office." },
+  { ask: "A hacker is using one of these sign-ins. Which line is him?", hint: "Check each line against tonight's rota." },
   { ask: "What is he doing that you must stop?", hint: "Follow the person you just caught." },
   { ask: "How do you throw him out?", hint: "He is already inside." },
 ];
@@ -33,21 +33,27 @@ function shuffle<T>(xs: T[]) {
 }
 
 function newPuzzle() {
-  const [thief, mate, other, third] = shuffle(["t.mokoena", "p.naidoo", "j.botha", "l.dlamini", "r.khan", "m.jacobs"]);
-  const ip = pick(["192.0.2.", "198.51.100.", "203.0.113."]) + (20 + Math.floor(Math.random() * 200)); // documentation addresses
+  const [thief, mate, home, third] = shuffle(["t.mokoena", "p.naidoo", "j.botha", "l.dlamini", "r.khan", "m.jacobs"]);
+  const [block, homeBlock] = shuffle(["192.0.2.", "198.51.100.", "203.0.113."]); // documentation addresses
+  const host = () => 20 + Math.floor(Math.random() * 200);
+  const ip = block + host();
+  const desk = () => "10.20.4." + host();
   const line = (text: string, why: string, right = false) => ({ id: "", text, why, right });
-  // The first step reads like a log, so times are added after the shuffle.
+  // No line is wrong on its own: each has to be checked against the rota. Times are added after the shuffle.
   const signIns = shuffle([
-    line(`${thief} signed in from ${ip}, outside the office. Status: on leave`, `${thief} is on leave, yet signed in at two in the morning from outside the office.`, true),
-    line(`${mate} signed in from Johannesburg. Status: night shift`, "Right place, right shift. That is just someone working."),
-    line(`${other} typed the wrong password twice, then signed in from Johannesburg. Status: night shift`, "Clumsy, but in the office and on shift. Attackers love it when you chase this one."),
-    line("backup signed in from the server room. Status: runs every night", "The backup does this every night at the same time."),
+    line(`${thief} from ${desk()}`, `That address is inside the office, where ${thief} is working tonight. Look at the same name again.`),
+    line(`${thief} from ${ip}`, `${thief} is working in the office, yet the same account also signed in from ${ip}, outside. One person cannot be in both places.`, true),
+    line(`${home} from ${homeBlock}${host()}`, `Outside the office, but ${home} is on call from home. Check the rota before you lock someone out.`),
+    line(`${mate} from ${desk()}, after two wrong passwords`, "Clumsy, but in the office and on shift. Attackers love it when you chase this one."),
   ]).map((l, i) => ({ ...l, text: `02:1${i + 1}  ${l.text}` }));
+  // Kept in the same order for everyone who reads it, so it gives nothing away.
+  const [one, two] = shuffle([thief, mate]);
+  const hint = `Tonight's rota: ${one} and ${two} are in the office, where addresses start 10.20. ${home} is on call from home.`;
   const doing = shuffle([
-    line(`${thief} is copying the customer list to ${ip}`, `A person on leave was sending every customer to ${ip}, outside the company.`, true),
+    line(`${thief} is copying the customer list to ${ip}`, `The sign-in from outside was sending every customer to ${ip}.`, true),
     line("backup is copying every file to the server room", "Big, but it stays inside the company and happens every night."),
     line(`${third} is printing tomorrow's roster`, "One page, on the office printer. Not him."),
-    line(`${thief}'s mailbox is sending "I am on leave" replies`, "Right person, but that is only an automatic reply."),
+    line(`${thief}'s mailbox is sending an automatic reply`, "Right person, but that is only an automatic reply."),
   ]);
   const act = shuffle([
     line(`Sign ${thief} out everywhere, then lock the account`, "Signing him out ends the copy at once. Locking the account keeps him from coming back.", true),
@@ -55,7 +61,7 @@ function newPuzzle() {
     line(`Block ${ip}`, "He switches to another address in seconds and carries on."),
     line("Switch off the whole shop", "That stops him, but it also stops every sale and wipes traces you need."),
   ]);
-  return [signIns, doing, act].map((lines) => lines.map((l, i) => ({ ...l, id: String(i) })));
+  return { hint, puzzle: [signIns, doing, act].map((lines) => lines.map((l, i) => ({ ...l, id: String(i) }))) };
 }
 
 const deadline = (s: Doc<"sprints">) => s.startedAt + QUICK_MS - s.misses.length * MISS_MS;
@@ -66,7 +72,7 @@ export const start = mutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
     const now = Date.now();
-    const id = await ctx.db.insert("sprints", { token, startedAt: now, step: 0, misses: [], puzzle: newPuzzle() });
+    const id = await ctx.db.insert("sprints", { token, startedAt: now, step: 0, misses: [], ...newPuzzle() });
     await ctx.scheduler.runAfter(QUICK_MS, internal.quick.timeUp, { id });
     return { id, now };
   },
@@ -122,6 +128,7 @@ export const view = query({
       calls: [{ id: call.id, who: call.who, text: call.text, name: characters[call.who].name, role: characters[call.who].role }],
       now: over ? null : {
         ...steps[s.step],
+        ...(s.step === 0 && s.hint ? { hint: s.hint } : {}),
         options: s.puzzle[s.step].map((l) => {
           const wrong = s.misses.includes(`${s.step}:${l.id}`);
           return { id: l.id, text: l.text, why: wrong ? l.why : null };

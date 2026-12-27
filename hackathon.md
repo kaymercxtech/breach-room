@@ -18,4 +18,9 @@
 - Daytona: the last machine in Zero to root now runs in a sealed Daytona sandbox, driven by Convex actions, with the simulated machine as a fallback. Tested against a local stand-in for the Daytona API (normal play, a refused start, a machine lost mid-game), then on the live site, where a machine was sealed and ready in 2.0 seconds and a whole game was played to 100/100 on it. The first live test found that the machine could still reach the internet, so commands now run in a network space of their own, and the game refuses any machine that fails the check.
 - The private page lists every session, including the ones people leave midway, with how far they got. It reads the moves Convex already stores, so older sessions show as well.
 
+## 27 December 2026
+- Play now is harder: the first step is now a night rota to cross-check, with no line that looks wrong on its own. Older runs keep working (`hint` is optional in the schema).
+- Added a one-minute demo video (`public/demo.mp4`), filmed from the game on a local Convex backend, narrated with Kokoro.
+- Added a link preview (description and picture) and put the live link, demo and tools used at the top of the README.
+
 Live URL: https://breach-room-five.vercel.app

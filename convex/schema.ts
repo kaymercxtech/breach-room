@@ -76,6 +76,7 @@ export default defineSchema({
     endedAt: v.optional(v.number()),
     step: v.number(),
     misses: v.array(v.string()),
+    hint: v.optional(v.string()), // who should be where; runs from before there was a rota have none
     puzzle: v.array(v.array(v.object({ id: v.string(), text: v.string(), why: v.string(), right: v.boolean() }))),
     won: v.optional(v.boolean()),
     copied: v.optional(v.number()),

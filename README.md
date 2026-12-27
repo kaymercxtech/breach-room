@@ -2,6 +2,10 @@
 
 Created by Kaymerc X.
 
+**[Play it now](https://breach-room-five.vercel.app/#now)** (90 seconds, no sign-up) · **[Watch the one-minute demo](https://breach-room-five.vercel.app/demo.mp4)**
+
+![The first step of the 90-second game: four sign-ins to check against tonight's rota](docs/play.png)
+
 Step inside a cyber attack, alone or with up to seven others. Pick a room and a level, and the phone starts ringing.
 
 ## The rooms
@@ -17,7 +21,7 @@ The networks are text and numbers (`convex/sim.ts` and `convex/box.ts`). Apart f
 
 ## Play now
 
-One button on the main page starts a 90-second game: spot the intruder, see what he is taking, throw him out. No name and no typing. The puzzle changes each time, and its answers and clock stay on the server.
+One button on the main page starts a 90-second game: spot the intruder, see what he is taking, throw him out. No name and no typing. Every sign-in has to be checked against the night's rota. The puzzle changes each time, and its answers and clock stay on the server.
 
 ## The real machine
 
@@ -29,7 +33,8 @@ Every finished game saves a result: near misses, best scores, win rates and the 
 
 ## Stack
 - **Convex**: live rooms, votes, shared terminals, and a scheduled function that moves each match on every four seconds and plays the computer's side. Each side's query returns only what that side could know.
-- **Sentry**: browser error reporting and tracing
+- **[Daytona](https://daytona.io)**: the real sealed Linux machine at the end of Zero to root, started, checked and destroyed by Convex actions (`convex/lab.ts`)
+- **Sentry**: browser error reporting and tracing (`src/main.tsx`)
 - React, TypeScript, Vite; hosted on Vercel
 - Voices recorded once with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and shipped as small MP3 files
 
