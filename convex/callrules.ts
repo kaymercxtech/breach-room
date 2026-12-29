@@ -41,10 +41,15 @@ const tactics = [
   { name: "Fear", why: "He gave you something to lose, so that helping him felt safe.", re: /\b(hack(er|ed)|breach|attack|lock(ed)? out|suspend|stolen|lose|your fault|disciplinary|salary)\b/i },
   { name: "Friendliness", why: "He made refusing feel rude.", re: /\b(help (me|you)|appreciate|thank you|don'?t worry|between us|quick favour|my job)\b/i },
 ];
+// Each trick quotes a sentence of its own where it can, so the same words are not shown twice.
 export function tacticsIn(lines: string[]) {
+  const sentences = lines.flatMap((l) => l.match(/[^.!?]+[.!?]*/g) ?? []).map((s) => s.trim());
+  const used = new Set<string>();
   return tactics.flatMap(({ name, why, re }) => {
-    const quote = lines.find((l) => re.test(l));
-    return quote ? [{ name, why, quote }] : [];
+    const quote = sentences.find((s) => !used.has(s) && re.test(s));
+    if (!quote) return [];
+    used.add(quote);
+    return [{ name, why, quote }];
   });
 }
 const checks = /\b(call (you|them|it|the desk) back|call back|verify|confirm (who|that|with)|ticket|your (name|number|extension)|who are you|not (going to|giving|sharing)|i won'?t|no way|scam)\b/i;
