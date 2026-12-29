@@ -27,3 +27,6 @@
 - Hang Up: a spoken phone call with a hacker (AssemblyAI Voice Agent), watched live by others through Convex, ending in a break-in on a throwaway Daytona machine and a quote-by-quote receipt. Tested with two browsers against a local stand-in for the voice service; not yet tried with the real one.
 
 Live URL: https://breach-room-five.vercel.app
+
+
+**Later on 29 December: more like the real thing.** Hang Up now has three callers (help desk, bank, director), a code that arrives by text message, a phone-line sound, your first name and department if you give them, and a directory so you can ring the real number back. The other rooms ring before a caller speaks, deliver evidence as emails, alerts and messages, and print terminal output as a machine does. Tested against a stand-in for AssemblyAI; the three callers have not yet been heard with the real service.

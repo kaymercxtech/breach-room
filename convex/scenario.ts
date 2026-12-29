@@ -24,7 +24,7 @@ export type CharacterId = keyof typeof characters;
 
 // `at` is seconds into the story.
 type Message = { id: string; at: number; who: CharacterId; text: string };
-type Evidence = { id: string; at: number; title: string; body: string };
+type Evidence = { id: string; at: number; title: string; body: string; from: string; via: "alert" | "email" | "chat" | "file" | "web" };
 export const meterNames = { ops: "Operations", cash: "Cash", trust: "Trust", legal: "Legal" } as const;
 export type Meters = Record<keyof typeof meterNames, number>;
 type Option = { id: string; label: string; points: number; why: string; news: string; effects?: Meters };
@@ -58,13 +58,13 @@ const leak: Scenario = {
     { id: "m3", at: 377, who: "naledi", text: "People online are saying our details are out. Why have I not heard it from you?" },
   ],
   evidence: [
-    { id: "e5", at: 150, title: "The export, row by row", body: "18,400 rows. 2,100 of them belong to people who asked you to delete their details last year. You did. The courier never got the message." },
-    { id: "e6", at: 450, title: "The refund email", body: "It uses your logo, the customer's real name and their last order. The link goes to a website registered this morning." },
-    { id: "e7", at: 525, title: "The courier's report", body: "The unknown account belonged to a contractor who left in March. Nobody switched it off." },
-    { id: "e1", at: 0, title: "Alert: large export", body: "02:14. The courier company that handles your deliveries (your operator) logged an export of 18,400 customer records from an account nobody recognises." },
-    { id: "e2", at: 75, title: "Courier's email", body: "The courier writes: 'We think it may be nothing. We will confirm after our investigation in two or three weeks.'" },
-    { id: "e3", at: 225, title: "What was in the file", body: "Names, email addresses, phone numbers, home addresses and order history. No payment card numbers." },
-    { id: "e4", at: 300, title: "IT update", body: "A second unknown account has just tried to sign in. Server logs are set to overwrite in 24 hours." },
+    { id: "e5", at: 150, from: "Your data team", via: "file", title: "The export, row by row", body: "18,400 rows. 2,100 of them belong to people who asked you to delete their details last year. You did. The courier never got the message." },
+    { id: "e6", at: 450, from: "Forwarded by a customer", via: "email", title: "The refund email", body: "It uses your logo, the customer's real name and their last order. The link goes to a website registered this morning." },
+    { id: "e7", at: 525, from: "Courier company", via: "file", title: "The courier's report", body: "The unknown account belonged to a contractor who left in March. Nobody switched it off." },
+    { id: "e1", at: 0, from: "Courier security monitor", via: "alert", title: "Alert: large export", body: "02:14. The courier company that handles your deliveries (your operator) logged an export of 18,400 customer records from an account nobody recognises." },
+    { id: "e2", at: 75, from: "Courier company", via: "email", title: "Courier's email", body: "The courier writes: 'We think it may be nothing. We will confirm after our investigation in two or three weeks.'" },
+    { id: "e3", at: 225, from: "Your data team", via: "file", title: "What was in the file", body: "Names, email addresses, phone numbers, home addresses and order history. No payment card numbers." },
+    { id: "e4", at: 300, from: "IT on call", via: "chat", title: "IT update", body: "A second unknown account has just tried to sign in. Server logs are set to overwrite in 24 hours." },
   ],
   decisions: [
     { id: "d1", at: 0, missed: "Nobody acted on the open account.", title: "First move", options: [
@@ -145,13 +145,13 @@ const boss: Scenario = {
     { id: "b4", at: 452, who: "victor", text: "Hi, it's Victor. I've just landed, and I have eleven missed calls. What payment?" },
   ],
   evidence: [
-    { id: "e5", at: 150, title: "The number he used", body: "Both calls came from the same number. It is not in the company directory, and it cannot be called back." },
-    { id: "e6", at: 300, title: "A rule in the mailbox", body: "Nine days ago, somebody set Lerato's mailbox to forward every email containing the word invoice to an outside address." },
-    { id: "e7", at: 375, title: "Accounts", body: "Two invoices are open, R210,000 together. The supplier's bank details on file have not changed in six years." },
-    { id: "e1", at: 0, title: "Victor's calendar", body: "Today: flight to Nairobi. Takes off 10:05, lands 14:20. The call came in at 13:05." },
-    { id: "e2", at: 75, title: "The bank details email", body: "It is signed Victor. The sender's address ends in .co, but every address at your company ends in .co.za." },
-    { id: "e3", at: 225, title: "Bank statement", body: "R380,000 left the account at 11:40 today, to the same new account number. The bank still shows it as processing." },
-    { id: "e4", at: 450, title: "Where they got his voice", body: "A 40-minute interview with Victor is on your company website. A short clip is enough to copy a voice." },
+    { id: "e5", at: 150, from: "Phone system", via: "alert", title: "The number he used", body: "Both calls came from the same number. It is not in the company directory, and it cannot be called back." },
+    { id: "e6", at: 300, from: "Mail server", via: "alert", title: "A rule in the mailbox", body: "Nine days ago, somebody set Lerato's mailbox to forward every email containing the word invoice to an outside address." },
+    { id: "e7", at: 375, from: "Accounts system", via: "file", title: "Accounts", body: "Two invoices are open, R210,000 together. The supplier's bank details on file have not changed in six years." },
+    { id: "e1", at: 0, from: "Shared calendar", via: "file", title: "Victor's calendar", body: "Today: flight to Nairobi. Takes off 10:05, lands 14:20. The call came in at 13:05." },
+    { id: "e2", at: 75, from: "Accounts inbox", via: "email", title: "The bank details email", body: "It is signed Victor. The sender's address ends in .co, but every address at your company ends in .co.za." },
+    { id: "e3", at: 225, from: "Your bank", via: "alert", title: "Bank statement", body: "R380,000 left the account at 11:40 today, to the same new account number. The bank still shows it as processing." },
+    { id: "e4", at: 450, from: "Company website", via: "web", title: "Where they got his voice", body: "A 40-minute interview with Victor is on your company website. A short clip is enough to copy a voice." },
   ],
   decisions: [
     { id: "d1", at: 0, title: "Victor wants R2.4 million", missed: "Nobody checked whether the caller was really the boss.", options: [
@@ -234,13 +234,13 @@ const board: Scenario = {
     { id: "c5", at: 527, who: "johan", text: "The shares are down nine percent since lunch, and the board wants a name. Give me one, or give me a very good reason." },
   ],
   evidence: [
-    { id: "e5", at: 150, title: "The policy", body: "It covers recovery costs up to R15 million, if the insurer approves every supplier." },
-    { id: "e6", at: 300, title: "Sales", body: "One customer buys a third of everything you make. The contract lets them leave after five days without deliveries." },
-    { id: "e7", at: 450, title: "The website", body: "A countdown clock, a sample of 500 files, and a promise to post 500 more every day." },
-    { id: "e1", at: 0, title: "The company", body: "Six factories, 6,000 staff, listed on the stock exchange. A full stop costs about R4 million a day." },
-    { id: "e2", at: 75, title: "Finance", body: "R19 million in cash that you can move today. Insurance may cover a ransom, but the insurer has not picked up the phone." },
-    { id: "e3", at: 225, title: "What was taken", body: "Names, ID numbers, bank details and medical aid records of every employee since 2017." },
-    { id: "e4", at: 375, title: "Payroll", body: "The wage system is encrypted. Last month's bank file survived on a laptop that was at home, charging." },
+    { id: "e5", at: 150, from: "Insurer", via: "file", title: "The policy", body: "It covers recovery costs up to R15 million, if the insurer approves every supplier." },
+    { id: "e6", at: 300, from: "Sales director", via: "chat", title: "Sales", body: "One customer buys a third of everything you make. The contract lets them leave after five days without deliveries." },
+    { id: "e7", at: 450, from: "The attackers", via: "web", title: "The website", body: "A countdown clock, a sample of 500 files, and a promise to post 500 more every day." },
+    { id: "e1", at: 0, from: "Company profile", via: "file", title: "The company", body: "Six factories, 6,000 staff, listed on the stock exchange. A full stop costs about R4 million a day." },
+    { id: "e2", at: 75, from: "Finance director", via: "chat", title: "Finance", body: "R19 million in cash that you can move today. Insurance may cover a ransom, but the insurer has not picked up the phone." },
+    { id: "e3", at: 225, from: "IT investigators", via: "file", title: "What was taken", body: "Names, ID numbers, bank details and medical aid records of every employee since 2017." },
+    { id: "e4", at: 375, from: "Payroll manager", via: "chat", title: "Payroll", body: "The wage system is encrypted. Last month's bank file survived on a laptop that was at home, charging." },
   ],
   decisions: [
     { id: "d1", at: 0, title: "The first hour", missed: "Nobody took charge in the first hour.", options: [

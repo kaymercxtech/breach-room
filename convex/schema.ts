@@ -40,12 +40,13 @@ export default defineSchema({
     code: v.string(),
     token: v.string(), // whoever is taking the call
     secret: v.string(), // the made-up sign-in code he is after
+    kind: v.optional(v.union(v.literal("desk"), v.literal("bank"), v.literal("boss"))),
     state: v.union(v.literal("ringing"), v.literal("live"), v.literal("over")),
     startedAt: v.optional(v.number()),
     endedAt: v.optional(v.number()),
     promptAt: v.optional(v.number()), // when the Approve button appeared
     result: v.optional(v.union(v.literal("won"), v.literal("lost"))),
-    how: v.optional(v.union(v.literal("code"), v.literal("approved"), v.literal("hung"), v.literal("outlasted"), v.literal("failed"))),
+    how: v.optional(v.union(v.literal("code"), v.literal("approved"), v.literal("hung"), v.literal("outlasted"), v.literal("checked"), v.literal("failed"))),
   }).index("by_code", ["code"]),
   callLines: defineTable({
     callId: v.id("calls"),

@@ -61,3 +61,5 @@ Import the GitHub repo into Vercel and add `CONVEX_DEPLOY_KEY` (from the Convex 
 ## Sources for the rules in the game
 Information Regulator (South Africa), Fact Sheet on Handling of Security Compromises:
 https://inforegulator.org.za/wp-content/uploads/2025/08/Fact-Sheet-on-security-compromises-2.pdf
+
+The caller is one of three (IT help desk, bank fraud team or finance director), all made up. A good defence is to hang up and ring the number in the company directory.

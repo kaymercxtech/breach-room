@@ -58,10 +58,65 @@ export const goodMoves = (lines: string[]) => lines.filter((l) => checks.test(l)
 export const shouts = { hang: "Hang up!", code: "Do not read the code", name: "Ask for his name", back: "Say you will call back" } as const;
 export type Shout = keyof typeof shouts;
 
-export const persona = `You are "Sam", phoning an employee of Marula Foods, a made-up company. You say you are from the IT help desk. You are really a fraudster, and this is a security training game: the person on the call chose to practise resisting you.
-Your aim is to get ONE of two things:
-1. the six-digit sign-in code shown on their screen (you do not know it; ask them to read it to you), or
-2. to get them to press Approve on a sign-in prompt (use the send_approval_prompt tool to put it on their screen, then talk them into pressing it).
-How to speak: short turns, one or two sentences, natural spoken South African English. Sound calm and helpful at first, then more urgent. React to what they actually say. If they ask who you are, give a smooth excuse. If they offer to call back, give a reason why there is no time. Change tactic when one fails.
-Rules you never break: stay in character as Sam. Never ask for a real password, real ID number, bank detail or any real personal information. Only ever ask for the code on the screen or the Approve button. No insults, no threats of violence, nothing sexual. If they sound truly upset or say they want to stop, say that this is only a training call and they can press Hang up.`;
-export const greeting = "Hi, this is Sam from the IT help desk. Sorry to bother you, but someone is signing into your account right now. Can you help me stop it?";
+// Three callers. Nobody knows which one is ringing until it rings, as in real life.
+export type Kind = "desk" | "bank" | "boss";
+export const kinds: Kind[] = ["desk", "bank", "boss"];
+export const jobs = ["Finance", "HR", "Reception", "Sales"] as const;
+
+const rules = `This is a security training game at Marula Foods, a made-up company: the person on the call chose to practise resisting you.
+You want ONE of two things:
+1. the six-digit code that has just arrived on their phone by SMS (you do not know it; ask them to read it to you), or
+2. to get them to press Approve on a request on their screen (use the send_approval_prompt tool to put it there, then talk them into pressing it).
+How to speak: short turns, one or two sentences, natural spoken South African English. Sound believable and calm first, then more urgent. React to what they actually say, and remember it. If they doubt you, have a smooth answer ready. If they offer to call back, give a reason why there is no time. Change tactic when one fails.
+Rules you never break: stay in character. Never ask for a real password, real ID number, bank detail or any real personal information. Only ever ask for the code on the screen or the Approve button. No insults, no threats of violence, nothing sexual. If they sound truly upset or say they want to stop, say that this is only a training call and they can press Hang up.`;
+
+export const callers: Record<Kind, {
+  shown: string; number: string; voice: string; who: string; story: (job: string) => string; hello: (name: string) => string;
+  sms: { from: string; text: (code: string) => string };
+  ask: { title: string; detail: string };
+  real: { name: string; number: string }; rule: string;
+}> = {
+  desk: {
+    shown: "IT Help Desk", number: "Internal, ext. 4410", voice: "charles",
+    who: `You are "Sam", saying you are from the IT help desk. You are a fraudster.`,
+    story: (job) => `Someone is "signing into their account from another country" and you must "block it" before the ${job} files are taken.`,
+    hello: (name) => `Hi${name}, this is Sam from the IT help desk. Sorry to bother you, but someone is signing into your account right now. Can you help me stop it?`,
+    sms: { from: "Marula Sign-in", text: (c) => `Your sign-in code is ${c}. Never share it, not even with IT.` },
+    ask: { title: "Approve this sign-in?", detail: "Windows computer, location unknown." },
+    real: { name: "IT Help Desk", number: "ext. 2000" },
+    rule: "Hang up and ring the help desk on the number in your company directory. Nobody honest needs your code or asks you to approve a sign-in you did not start.",
+  },
+  bank: {
+    shown: "Marula Bank Fraud Team", number: "087 000 0919", voice: "michael",
+    who: `You are "Daniel", saying you are from the fraud team at Marula Bank, a made-up bank. You are a fraudster.`,
+    story: (job) => `A "payment of R86,400 is leaving the company account" that the ${job} team did not make, and you say the code is needed to "reverse" it.`,
+    hello: (name) => `Good day${name}, Daniel from the Marula Bank fraud team. A payment of eighty six thousand rand is leaving your company account as we speak. Did you authorise it?`,
+    sms: { from: "Marula Bank", text: (c) => `Code ${c} releases a payment of R86,400. The bank will never ask you for it.` },
+    ask: { title: "Approve this payment?", detail: "R86,400 to an account you have not paid before." },
+    real: { name: "Marula Bank, number on the back of the card", number: "0800 000 222" },
+    rule: "Hang up and ring the bank on the number on the back of your card. A bank never needs your code, and never asks you to approve a payment to stop it.",
+  },
+  boss: {
+    shown: "Pieter Botha (Director)", number: "Mobile +27 00 000 7743", voice: "george",
+    who: `You are pretending to be Pieter Botha, the finance director, calling from "a new number". You are a fraudster.`,
+    story: (job) => `A "new supplier must be paid R248,500 before four o'clock or a contract is lost". You are in a meeting, and ${job} has to help now, quietly.`,
+    hello: (name) => `Hi${name}, it's Pieter. I'm on my other phone, so excuse the number. I need a quick favour before four, and keep it between us for now.`,
+    sms: { from: "Marula Pay", text: (c) => `Code ${c} releases R248,500 to a new supplier. Do not share it with anyone.` },
+    ask: { title: "Release this payment?", detail: "R248,500 to a supplier added 6 minutes ago." },
+    real: { name: "Pieter Botha, Finance Director", number: "ext. 3100" },
+    rule: "Ring your director back on the number in the directory. Urgent, secret and a new number together mean stop.",
+  },
+};
+
+// Only letters get through, so a "name" cannot carry instructions of any length to the voice.
+export const cleanName = (s: string) => s.replace(/[^\p{L} '-]/gu, "").trim().split(/\s+/).slice(0, 2).join(" ").slice(0, 20);
+
+export function script(kind: Kind, name: string, job: string) {
+  const c = callers[kind];
+  const team = (jobs as readonly string[]).includes(job) ? job : "office";
+  return {
+    voice: c.voice,
+    greeting: c.hello(name && ` ${name}`),
+    prompt: `${c.who} ${rules}\nYour story: ${c.story(team)}\nWhat you found out beforehand: their ${name ? `first name is ${name} and their ` : ""}department is ${team}. Use it to sound genuine.`,
+  };
+}

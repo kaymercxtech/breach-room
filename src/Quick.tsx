@@ -60,6 +60,7 @@ function Sprint({ id, skew, again }: { id: Id<"sprints">; skew: number; again: (
   return (
     <div className={left <= 20 ? "quick urgent" : "quick"}>
       <main>
+        <p className="sev"><b>Severity 1</b> Intruder on the shop network. You are on call.</p>
         <header>
           <strong className="time" role="timer" aria-label={`${left} seconds left`}>{clock(left)}</strong>
           <div className="loot">
@@ -73,6 +74,8 @@ function Sprint({ id, skew, again }: { id: Id<"sprints">; skew: number; again: (
             <p className="count">Step {view.step + 1} of 3</p>
             <h1 ref={heading} tabIndex={-1}>{q.ask}</h1>
             <p className="hint">{q.hint}</p>
+            <div className="console">
+            <p className="tab"><span>Security console</span><span className="rec">Live</span></p>
             <ul>
               {q.options.map((o) => (
                 <li key={`${view.step}${o.id}`}>
@@ -81,6 +84,8 @@ function Sprint({ id, skew, again }: { id: Id<"sprints">; skew: number; again: (
                 </li>
               ))}
             </ul>
+            <Feed />
+            </div>
           </section>
           <aside>
             <CallCard call={view.calls[0]} talking={talking === view.calls[0].id} onReplay={() => replay(view.calls[0].id)} />
@@ -89,6 +94,20 @@ function Sprint({ id, skew, again }: { id: Id<"sprints">; skew: number; again: (
       </main>
     </div>
   );
+}
+
+// Everything else the network is doing while you look. Ordinary noise, none of it a clue.
+const noise = ["fw     allow 10.20.4.18 -> shop-web:443", "print  queue 'labels' 1 job done", "backup chunk 214/900 verified", "dns    ok updates.marula.example", "till-2 card terminal heartbeat", "wifi   staff phone joined", "cron   stock sync finished", "av     signatures updated"];
+function Feed() {
+  const [rows, setRows] = useState<{ id: number; text: string }[]>([]);
+  useEffect(() => {
+    let id = 0;
+    const add = () => setRows((r) => [...r.slice(-2), { id: ++id, text: `${new Date().toLocaleTimeString("en-GB")}  ${noise[Math.floor(Math.random() * noise.length)]}` }]);
+    add();
+    const t = setInterval(add, 900);
+    return () => clearInterval(t);
+  }, []);
+  return <pre className="feed" aria-hidden="true">{rows.map((r) => <span key={r.id}>{r.text + "\n"}</span>)}</pre>;
 }
 
 type View = NonNullable<ReturnType<typeof useQuery<typeof api.quick.view>>>;

@@ -38,14 +38,16 @@ export default function Duel({ code, left, players }: { code: string; left: numb
 
 export function Desktop({ left, view, send, setup }: { left: number; view: Omit<View, "report">; send: Send; setup: Setup }) {
   const { mates, prompt } = setup;
-  const { sound, talking, toggle, replay } = useCalls(view.calls, view.lines.filter((l) => !l.by).map((l) => l.id));
+  const { sound, talking, banner, toggle, replay } = useCalls(view.calls, view.lines.filter((l) => !l.by).map((l) => l.id));
   const [line, setLine] = useState("");
   const [past, setPast] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const screen = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { screen.current?.scrollTo(0, screen.current.scrollHeight); }, [view.lines.at(-1)?.id, view.lines.at(-1)?.out.length]); // the list is capped, so its length stops changing
+  const follow = () => { screen.current?.scrollTo(0, screen.current.scrollHeight); };
+  useEffect(follow, [view.lines.at(-1)?.id, view.lines.at(-1)?.out.length]); // the list is capped, so its length stops changing
+  const [old] = useState(() => new Set<string>(view.lines.map((l) => l.id))); // already on screen: show at once
 
   const go = (text: string) => {
     if (!text.trim()) return;
@@ -67,6 +69,7 @@ export function Desktop({ left, view, send, setup }: { left: number; view: Omit<
   };
   return (
     <main className={`desk ${view.side}`}>
+      {banner}
       <header className="panel">
         <strong className={left <= 60 ? "late" : ""} aria-label={`${left} seconds left`}>{clock(left)}</strong>
         <span>{setup.goal}</span>
@@ -80,7 +83,7 @@ export function Desktop({ left, view, send, setup }: { left: number; view: Omit<
           {view.lines.map((l) => (
             <div key={l.id}>
               {l.by && <p className="typed"><b>{mates.length > 1 ? `${l.by} ` : ""}{l.prompt || prompt}</b> {l.line}</p>}
-              <pre className={l.by ? l.kind : `${l.kind} news`}>{l.out}</pre>
+              <pre className={l.by ? l.kind : `${l.kind} news`}>{old.has(l.id) ? l.out : <Printed text={l.out} onGrow={follow} />}</pre>
             </div>
           ))}
         </div>
@@ -126,6 +129,18 @@ export function Desktop({ left, view, send, setup }: { left: number; view: Omit<
       </section>
     </main>
   );
+}
+
+// Output arrives a line or two at a time, as it does from a real machine.
+function Printed({ text, onGrow }: { text: string; onGrow: () => void }) {
+  const [n, setN] = useState(() => (matchMedia("(prefers-reduced-motion: reduce)").matches ? text.length : 0));
+  useEffect(() => {
+    onGrow();
+    if (n >= text.length) return;
+    const t = setTimeout(() => setN(Math.min(text.length, n + Math.max(3, Math.ceil(text.length / 40)))), 18);
+    return () => clearTimeout(t);
+  }, [n, text]);
+  return <>{text.slice(0, n)}{n < text.length && <i className="cursor" />}</>;
 }
 
 export function Gauge({ name, value }: { name: string; value: number }) {

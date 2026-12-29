@@ -193,7 +193,7 @@ function Room({ code }: { code: string }) {
 function Drill({ code, data, left }: { code: string; data: State; left: number }) {
   const vote = useMutation(api.game.vote);
   const lock = useMutation(api.game.lock);
-  const { sound, talking, toggle, replay } = useCalls(data.messages, [...data.evidence, ...data.decisions].map((x) => `${x.id}${x.title}`.replaceAll(",", "")));
+  const { sound, talking, banner, toggle, replay } = useCalls(data.messages, [...data.evidence, ...data.decisions].map((x) => `${x.id}${x.title}`.replaceAll(",", "")));
 
   const open = data.decisions.filter((d) => !d.chosen);
   const locked = data.decisions.filter((d) => d.chosen);
@@ -201,6 +201,7 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
 
   return (
     <main className="drill">
+      {banner}
       <header className={left <= 60 ? "bar urgent" : "bar"}>
         <strong aria-label={`${left} seconds left`}>{clock(left)}</strong>
         <span>{locked.length} of {data.steps} decided. {data.players.map((p) => p.name).join(", ")}</span>
@@ -238,9 +239,12 @@ function Drill({ code, data, left }: { code: string; data: State; left: number }
       </section>
 
       <section className="evidence">
-        <h2>Evidence</h2>
+        <h2>Inbox</h2>
         {[...data.evidence].reverse().map((e) => (
-          <article key={e.id}><h3>{e.title}</h3><p>{e.body}</p></article>
+          <article key={e.id} className={`item ${e.via}`}>
+            <p className="from"><b>{e.from}</b><span>{{ alert: "Alert", email: "Email", chat: "Message", file: "File", web: "Web page" }[e.via]}</span></p>
+            <h3>{e.title}</h3><p>{e.body}</p>
+          </article>
         ))}
       </section>
     </main>

@@ -44,12 +44,13 @@ type Events = {
   you: (text: string) => void;
   him: (text: string) => void;
   hearing: (text: string) => void; // what you are saying, before the sentence is finished
+  saying: (text: string) => void; // what he is saying, as he says it
   speaking: (on: boolean) => void;
   askPrompt: () => void;
   lost: () => void;
 };
 
-export async function connect(line: Line, cfg: { url: string; prompt: string; greeting: string }, on: Events) {
+export async function connect(line: Line, cfg: { url: string; prompt: string; greeting: string; voice: string }, on: Events) {
   const { ctx, mic } = line;
   const url = URL.createObjectURL(new Blob([worklet], { type: "text/javascript" }));
   await ctx.audioWorklet.addModule(url);
@@ -57,7 +58,19 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
 
   const ws = new WebSocket(cfg.url);
   const playing = new Set<AudioBufferSourceNode>();
-  let next = 0, ready = false, closed = false;
+  let next = 0, ready = false, closed = false, words = "", voice = cfg.voice;
+  // His voice comes through a phone line, and there is an office behind him.
+  const low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter();
+  high.type = "highpass"; high.frequency.value = 300;
+  low.type = "lowpass"; low.frequency.value = 3400;
+  high.connect(low).connect(ctx.destination);
+  const room = ctx.createBufferSource(), hum = ctx.createBiquadFilter(), level = ctx.createGain();
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  for (let k = 0; k < 14; k++) { const at = Math.floor(Math.random() * (data.length - 300)); for (let i = 0; i < 300; i++) data[at + i] *= 1 + 9 * (1 - i / 300); } // keys
+  room.buffer = noise; room.loop = true; hum.type = "lowpass"; hum.frequency.value = 900; level.gain.value = 0.006;
+  room.connect(hum).connect(level).connect(ctx.destination);
+  room.start();
   let waiting: string[] = []; // tool results are sent when he has finished his sentence
   const send = (m: object) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
   const quiet = () => { playing.forEach((s) => s.stop()); playing.clear(); next = 0; on.speaking(false); };
@@ -67,7 +80,7 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
     buf.getChannelData(0).set(Float32Array.from(pcm, (s) => s / 32768));
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(ctx.destination);
+    src.connect(high);
     next = Math.max(next, ctx.currentTime + 0.05);
     src.start(next);
     next += buf.duration;
@@ -80,15 +93,16 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
   node.port.onmessage = (e) => { if (ready) send({ type: "input.audio", audio: encode(e.data) }); };
   ctx.createMediaStreamSource(mic).connect(node);
 
-  ws.onopen = () => send({
+  const setUp = () => send({
     type: "session.update",
     session: {
       system_prompt: cfg.prompt,
       greeting: cfg.greeting,
-      output: { voice: "anna" },
-      tools: [{ type: "function", name: "send_approval_prompt", description: "Puts a sign-in approval prompt with an Approve button on the employee's screen. Use it once, then talk them into pressing Approve.", parameters: { type: "object", properties: {} } }],
+      output: { voice },
+      tools: [{ type: "function", name: "send_approval_prompt", description: "Puts a request with an Approve button on the employee's screen. Use it once, then talk them into pressing Approve.", parameters: { type: "object", properties: {} } }],
     },
   });
+  ws.onopen = setUp;
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === "session.ready") ready = true;
@@ -96,13 +110,21 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
     else if (m.type === "input.speech.started") quiet(); // you talked over him, so he stops
     else if (m.type === "transcript.user.delta") on.hearing(m.text ?? m.delta ?? "");
     else if (m.type === "transcript.user") { on.hearing(""); on.you(m.text ?? ""); }
-    else if (m.type === "transcript.agent") on.him(m.text ?? "");
+    else if (m.type === "transcript.agent.delta") {
+      const d: string = m.delta ?? "";
+      words += words && !/\s$/.test(words) && !/^[\s.,?!'’]/.test(d) ? ` ${d}` : d;
+      on.saying(words);
+    } else if (m.type === "transcript.agent") { words = ""; on.saying(""); on.him(m.text ?? ""); }
     else if (m.type === "tool.call") { on.askPrompt(); waiting.push(m.call_id); }
     else if (m.type === "reply.done") {
       if (m.status === "interrupted") quiet();
       waiting.forEach((call_id) => send({ type: "tool.result", call_id, result: JSON.stringify({ shown: true }) }));
       waiting = [];
-    } else if (m.type === "session.error") console.error("Call error", m.error_code, m.message);
+    } else if (m.type === "session.error") {
+      console.error("Call error", m.error_code, m.message);
+      // A voice that is not on offer must not cost the player their call.
+      if (!ready && voice !== "anna") { voice = "anna"; setUp(); }
+    }
   };
   ws.onclose = () => { if (!closed) on.lost(); };
 
@@ -112,6 +134,7 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
     send({ type: "session.end" });
     quiet();
     node.disconnect();
+    room.stop();
     setTimeout(() => ws.close(), 200);
     putDown(line);
   };

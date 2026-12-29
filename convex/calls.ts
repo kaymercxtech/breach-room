@@ -5,7 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalAction, internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { CALL_MS, PROMPT_MS, gaveCode, goodMoves, greeting, persona, shouts, tacticsIn, type Shout } from "./callrules";
+import { CALL_MS, PROMPT_MS, cleanName, gaveCode, goodMoves, kinds, script, shouts, tacticsIn, type Kind, type Shout } from "./callrules";
 import { API, call, remove, shell } from "./lab";
 
 const DAY_MS = 86_400_000;
@@ -39,7 +39,8 @@ export const create = mutation({
     do code = Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
     while (await find(ctx, code));
     const secret = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join("");
-    await ctx.db.insert("calls", { code, token, secret, state: "ringing" });
+    const kind = (process.env.CALL_KIND as Kind | undefined) ?? kinds[Math.floor(Math.random() * kinds.length)];
+    await ctx.db.insert("calls", { code, token, secret, kind, state: "ringing" });
     return code;
   },
 });
@@ -48,7 +49,7 @@ export const claim = internalMutation({
   args: { code: v.string(), token: v.string() },
   handler: async (ctx, { code, token }) => {
     const c = await mine(ctx, code, token);
-    if (!c || c.state !== "ringing") return { error: "That call is over. Start a new one." };
+    if (!c || c.state !== "ringing") return { error: "That call is over. Start a new one." as string };
     const today = await ctx.db.query("calls").withIndex("by_creation_time", (q) => q.gt("_creationTime", Date.now() - DAY_MS)).order("desc").take(600);
     const answered = today.filter((x) => x.startedAt);
     if (answered.length >= PER_DAY) return { error: "He has made all his calls for today. Try again tomorrow, or play a room." };
@@ -56,7 +57,7 @@ export const claim = internalMutation({
     await ctx.db.patch("calls", c._id, { state: "live", startedAt: Date.now() });
     await ctx.scheduler.runAfter(CALL_MS, internal.calls.timeUp, { callId: c._id });
     await ctx.scheduler.runAfter(PROMPT_MS, internal.calls.promptNow, { callId: c._id });
-    return { error: null };
+    return { error: null, kind: c.kind ?? ("desk" as Kind) };
   },
 });
 
@@ -87,15 +88,15 @@ async function pass(key: string): Promise<string> {
 }
 
 export const answer = action({
-  args: { code: v.string(), token: v.string() },
-  handler: async (ctx, args): Promise<{ error: string } | { error: null; url: string; prompt: string; greeting: string }> => {
+  args: { code: v.string(), token: v.string(), name: v.optional(v.string()), job: v.optional(v.string()) },
+  handler: async (ctx, { name, job, ...args }): Promise<{ error: string } | { error: null; url: string; prompt: string; greeting: string; voice: string }> => {
     const key = process.env.ASSEMBLYAI_API_KEY;
     if (!key) return { error: "Calls are not switched on yet." };
-    const { error } = await ctx.runMutation(internal.calls.claim, args);
-    if (error) return { error };
+    const claimed = await ctx.runMutation(internal.calls.claim, args);
+    if (claimed.error !== null) return { error: claimed.error };
     try {
       const url = `${process.env.AAI_WS_URL || "wss://agents.assemblyai.com/v1/ws"}?token=${encodeURIComponent(await pass(key))}`;
-      return { error: null, url, prompt: persona, greeting };
+      return { error: null, url, ...script(claimed.kind, cleanName(name ?? ""), job ?? "") };
     } catch (e) {
       console.error(e);
       await ctx.runMutation(internal.calls.dropped, { code: args.code });
@@ -150,6 +151,14 @@ export const hangUp = mutation({
     await finish(ctx, c, c.state === "live" && !dropped ? "won" : undefined, dropped ? "failed" : "hung");
   },
 });
+// Hanging up to ring the real number is the best move there is.
+export const ringBack = mutation({
+  args: { code: v.string(), token: v.string() },
+  handler: async (ctx, { code, token }) => {
+    const c = await mine(ctx, code, token);
+    if (c?.state === "live") await finish(ctx, c, "won", "checked");
+  },
+});
 export const timeUp = internalMutation({
   args: { callId: v.id("calls") },
   handler: async (ctx, { callId }) => {
@@ -183,14 +192,14 @@ export const view = query({
     // The line that gave it away: the first one after which the code had been said.
     const slip = c.how === "code" ? you.find((_, i) => gaveCode(you.slice(0, i + 1).map((l) => l.text), c.secret)) : undefined;
     return {
-      host, state: c.state, startedAt: c.startedAt ?? null, total: CALL_MS, result: c.result ?? null, how: c.how ?? null,
+      host, state: c.state, kind: c.kind ?? ("desk" as Kind), startedAt: c.startedAt ?? null, total: CALL_MS, result: c.result ?? null, how: c.how ?? null,
       secret: host ? c.secret : null,
       prompt: !!c.promptAt,
       seconds: c.startedAt && c.endedAt ? Math.round((c.endedAt - c.startedAt) / 1000) : 0,
       lines: lines.map((l) => ({ id: l._id, at: l.at, who: l.who, text: l.text })),
       report: over && c.result ? {
         slip: slip?._id ?? null,
-        tactics: tacticsIn(lines.filter((l) => l.who === "him" && l.text !== greeting).map((l) => l.text)),
+        tactics: tacticsIn(lines.filter((l) => l.who === "him").slice(1).map((l) => l.text)),
         good: goodMoves(you.map((l) => l.text)),
       } : null,
     };
