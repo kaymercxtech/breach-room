@@ -28,8 +28,8 @@ async function finish(ctx: MutationCtx, c: Doc<"calls">, result: "won" | "lost" 
   if (result === "lost") await ctx.scheduler.runAfter(0, internal.calls.breakIn, { callId: c._id });
 }
 
-// The front page offers the call only once the owner says so. Until then it can be tried at /#try.
-export const ready = query({ args: {}, handler: async () => !!process.env.ASSEMBLYAI_API_KEY && process.env.HANGUP_ON === "yes" });
+// The front page offers the call when the key is set. HANGUP_ON=no takes it off again.
+export const ready = query({ args: {}, handler: async () => !!process.env.ASSEMBLYAI_API_KEY && process.env.HANGUP_ON !== "no" });
 
 export const create = mutation({
   args: { token: v.string() },

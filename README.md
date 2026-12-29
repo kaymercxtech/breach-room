@@ -15,7 +15,7 @@ A hacker phones you, posing as the IT help desk, and you answer him out loud. He
 - **The code decides, not the AI**: `convex/callrules.ts` checks whether the digits were actually said.
 - **What it can't do**: the words are reported by the caller's own browser, so a determined player can fake their own game. We keep the words of a call, not the sound. 30 calls a day.
 
-To switch it on, set `ASSEMBLYAI_API_KEY` in Convex and try it at `/#try`. Set `HANGUP_ON=yes` to put it on the front page.
+To switch it on, set `ASSEMBLYAI_API_KEY` in Convex, and it appears on the front page. Set `HANGUP_ON=no` to take it off again.
 
 ## The rooms
 - **Attack and defend**: two sides, one simulated network. Attackers map it, steal passwords, hop between machines, work out a vault code from clues and copy the customer database. Defenders hunt them through the log lines those moves really leave, among ordinary night-shift noise. Both sides have a shared terminal and can write scripts. The computer plays any empty side. Afterwards you see both sides' moves together.
