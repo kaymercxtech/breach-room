@@ -21,6 +21,9 @@ class Mic extends AudioWorkletProcessor {
 registerProcessor("mic", Mic);
 `;
 
+let loudness = () => 0;
+export const voiceLevel = () => loudness();
+
 export type Line = { ctx: AudioContext; mic: MediaStream };
 
 // Must be called straight from a tap, or the browser will not allow sound or ask for the microphone.
@@ -64,6 +67,11 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
   high.type = "highpass"; high.frequency.value = 300;
   low.type = "lowpass"; low.frequency.value = 3400;
   high.connect(low).connect(ctx.destination);
+  // How loud he is right now, so that his face can move with his voice.
+  const meter = ctx.createAnalyser(), wave = new Float32Array(1024);
+  meter.fftSize = 1024;
+  low.connect(meter);
+  loudness = () => { meter.getFloatTimeDomainData(wave); return Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length); };
   const room = ctx.createBufferSource(), hum = ctx.createBiquadFilter(), level = ctx.createGain();
   const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -133,6 +141,7 @@ export async function connect(line: Line, cfg: { url: string; prompt: string; gr
     closed = true;
     send({ type: "session.end" });
     quiet();
+    loudness = () => 0;
     node.disconnect();
     room.stop();
     setTimeout(() => ws.close(), 200);

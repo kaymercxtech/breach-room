@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import QRCode from "qrcode";
 import { api } from "../convex/_generated/api";
@@ -9,9 +9,25 @@ import { CopyButton, clock, fail, token } from "./shared";
 
 type View = NonNullable<NonNullable<ReturnType<typeof useQuery<typeof api.calls.view>>>>;
 
-const Caller = ({ talking }: { talking?: boolean }) => (
-  <svg className={talking ? "caller talking" : "caller"} viewBox="180 215 720 800" role="img" aria-label="The caller"><Mask /></svg>
-);
+// The drawing shows at once; the 3D caller takes its place when he has loaded, if this device can draw him.
+const Face3D = lazy(() => import("./Caller3D"));
+const Caller = ({ talking, tense, still }: { talking?: boolean; tense?: boolean; still?: boolean }) => {
+  const [ready, setReady] = useState(false);
+  const plain = still || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  return (
+    <div className={ready ? "face3d ready" : "face3d"}>
+      <svg className={talking ? "caller talking" : "caller"} viewBox="180 215 720 800" role="img" aria-label="The caller"><Mask /></svg>
+      {!plain && <Suspense fallback={null}><Fallback><Face3D tense={tense} onReady={setReady} /></Fallback></Suspense>}
+    </div>
+  );
+};
+
+// If the 3D code or file cannot be fetched, the call carries on with the drawing.
+class Fallback extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  render() { return this.state.broken ? null : this.props.children; }
+}
 
 function Invite({ url }: { url: string }) {
   const [qr, setQr] = useState("");
@@ -133,7 +149,7 @@ function Mine({ code, view, again }: { code: string; view: View; again: () => vo
     <div className="live">
       <Top view={view} />
       <section>
-        <Caller talking={talking} />
+        <Caller talking={talking} tense={sms} />
         <p className="on"><b>{them.shown}</b><span>{them.number}</span></p>
         {sms && (
           <div className="sms" role="status">
@@ -166,13 +182,13 @@ function Mine({ code, view, again }: { code: string; view: View; again: () => vo
 
 function Watching({ code, view, again }: { code: string; view: View; again: () => void }) {
   const shout = useMutation(api.calls.shout);
-  if (view.state === "ringing") return <section className="ringing"><Caller /><h1>The phone is ringing</h1><p>Stay here. You will see the call as soon as they answer.</p></section>;
+  if (view.state === "ringing") return <section className="ringing"><Caller still /><h1>The phone is ringing</h1><p>Stay here. You will see the call as soon as they answer.</p></section>;
   if (view.state === "over") return <Over view={view} again={again} />;
   return (
     <div className="live">
       <Top view={view} />
       <section>
-        <Caller />
+        <Caller still />
         <h2>Help them</h2>
         <div className="shouts">
           {(Object.keys(shouts) as Shout[]).map((k) => <button key={k} onClick={() => shout({ code, token, shout: k }).catch(fail)}>{shouts[k]}</button>)}

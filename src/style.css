@@ -277,6 +277,10 @@ a { color: var(--action); }
 .caller .eyes, .caller .mouth { filter: drop-shadow(0 0 14px #ff9d00); }
 .caller .mouth { transform-box: fill-box; transform-origin: center; }
 .caller.talking .mouth { animation: talk .22s infinite alternate; }
+.face3d { position: relative; display: flex; justify-content: center; }
+.face3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s; }
+.face3d.ready { width: 240px; height: 280px; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #1d3550, #07101c 75%); }
+.face3d.ready canvas { opacity: 1; } .face3d.ready .caller { visibility: hidden; position: absolute; }
 .ringing { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; margin: 0 auto; padding-top: 3vh; }
 .ringing .who { color: var(--hazard); font-weight: 600; margin: 14px 0 0; }
 .ringing h1 { margin-bottom: 8px; }
@@ -315,6 +319,7 @@ a { color: var(--action); }
 @media (max-width: 720px) {
   .live { grid-template-columns: 1fr; }
   .live .caller { width: 110px; }
+  .live .face3d.ready { width: 170px; height: 200px; }
   .live .words { max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .caller.talking .mouth { animation: none; } }
