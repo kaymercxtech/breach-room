@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
+import Call, { TryCall } from "./Call";
 import Duel, { Gauge } from "./Duel";
 import { Hacker, Rain } from "./Hacker";
 import { ownerKey } from "./owner";
@@ -43,6 +44,8 @@ export default function App() {
   }, []);
   if (code === "NOW") return <Quick />;
   if (code === "SCORES") return <Scores rooms={rooms} />;
+  if (code === "TRY") return <TryCall />;
+  if (code.startsWith("C-")) return <Call key={code} code={code.slice(2)} />;
   return code ? <Room key={code} code={code} /> : <Home />;
 }
 
@@ -50,6 +53,9 @@ function Home() {
   const createRoom = useMutation(api.game.createRoom);
   const [join, setJoin] = useState("");
   const [level, setLevel] = useState<Level>("hard");
+  const calls = useQuery(api.calls.ready);
+  const newCall = useMutation(api.calls.create);
+  const takeCall = () => newCall({ token }).then((c) => { location.hash = `c-${c}`; }).catch(fail);
   const open = (scenario: RoomId) => {
     unlockSound();
     createRoom({ scenario, level }).then((c) => (location.hash = c)).catch(fail);
@@ -60,9 +66,20 @@ function Home() {
       <Rain />
       <div>
         <p className="name">Breach Room</p>
-        <h1>Pick the breach you think you could handle.</h1>
-        <p className="lead">Breach Room puts you inside a cyber attack, alone or with up to seven others. The phone rings, the clock runs, and at the end you see exactly what you did.</p>
-        <p className="go"><button onClick={playNow}>Play now</button><span>90 seconds. No sign-up, no typing.</span></p>
+        {calls ? (
+          <>
+            <h1>He is about to phone you. Don't give him the code.</h1>
+            <p className="lead">Talk to a hacker out loud. He changes tactics as you answer. Give in, and you watch him break into a real computer.</p>
+            <p className="go"><button onClick={takeCall}>Take the call</button><span>Two minutes. No sign-up. Uses your microphone.</span></p>
+            <p className="go"><button className="quiet" onClick={playNow}>No microphone? Play 90 seconds</button></p>
+          </>
+        ) : (
+          <>
+            <h1>Pick the breach you think you could handle.</h1>
+            <p className="lead">Breach Room puts you inside a cyber attack, alone or with up to seven others. The phone rings, the clock runs, and at the end you see exactly what you did.</p>
+            <p className="go"><button onClick={playNow}>Play now</button><span>90 seconds. No sign-up, no typing.</span></p>
+          </>
+        )}
       </div>
       <Hacker />
     </header>

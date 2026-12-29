@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from "react";
+import { useAction, useMutation, useQuery } from "convex/react";
+import QRCode from "qrcode";
+import { api } from "../convex/_generated/api";
+import { shouts, type Shout } from "../convex/callrules";
+import { Mask } from "./Hacker";
+import { connect, pickUp, putDown, ring } from "./phone";
+import { CopyButton, clock, fail, token } from "./shared";
+
+type View = NonNullable<NonNullable<ReturnType<typeof useQuery<typeof api.calls.view>>>>;
+
+const Caller = ({ talking }: { talking?: boolean }) => (
+  <svg className={talking ? "caller talking" : "caller"} viewBox="180 215 720 800" role="img" aria-label="The caller"><Mask /></svg>
+);
+
+function Invite({ url }: { url: string }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 240 }).then(setQr).catch(() => {}); }, [url]);
+  return (
+    <aside className="invite">
+      <h2>Let people watch</h2>
+      <p>They see the call live and can shout warnings.</p>
+      {qr && <img src={qr} width="160" height="160" alt="QR code that opens this call" />}
+      <CopyButton text={url} label="Copy watch link" done="Link copied" />
+    </aside>
+  );
+}
+
+export function TryCall() {
+  const create = useMutation(api.calls.create);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    create({ token }).then((c) => location.replace(`#c-${c}`)).catch(fail);
+  }, []);
+  return <div className="call-page"><main><p>Connecting…</p></main></div>;
+}
+
+export default function Call({ code }: { code: string }) {
+  const view = useQuery(api.calls.view, { code, token });
+  const create = useMutation(api.calls.create);
+  const again = () => create({ token }).then((c) => { location.hash = `c-${c}`; }).catch(fail);
+  if (view === undefined) return <div className="call-page"><main><p>Connecting…</p></main></div>;
+  if (view === null) return <div className="call-page"><main><p>There is no call with that link. <a href="#">Start again</a></p></main></div>;
+  return <div className="call-page"><main>{view.host ? <Mine code={code} view={view} again={again} /> : <Watching code={code} view={view} again={again} />}</main></div>;
+}
+
+function Mine({ code, view, again }: { code: string; view: View; again: () => void }) {
+  const answer = useAction(api.calls.answer);
+  const said = useMutation(api.calls.said);
+  const showPrompt = useMutation(api.calls.showPrompt);
+  const approve = useMutation(api.calls.approve);
+  const hangUp = useMutation(api.calls.hangUp);
+  const hangup = useRef<(() => void) | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [onLine, setOnLine] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const [hearing, setHearing] = useState("");
+  const [problem, setProblem] = useState("");
+  const [denied, setDenied] = useState(false);
+  const gone = useRef(false);
+  const end = () => { hangup.current?.(); hangup.current = null; setOnLine(false); setTalking(false); setHearing(""); };
+
+  useEffect(() => { gone.current = false; return () => { gone.current = true; hangup.current?.(); }; }, []);
+  const ringing = view.state === "ringing" && !busy;
+  useEffect(() => (ringing ? ring() : undefined), [ringing]);
+  // Once it is over, let him finish for a moment, then cut the line.
+  useEffect(() => { if (view.state === "over") { const t = setTimeout(end, 700); return () => clearTimeout(t); } }, [view.state]);
+
+  const take = async () => {
+    setBusy(true); setProblem("");
+    let line;
+    try { line = await pickUp(); }
+    catch { setBusy(false); return setProblem("The call needs your microphone. Allow it in your browser, then press Answer again."); }
+    try {
+      const cfg = await answer({ code, token });
+      if (cfg.error !== null) { putDown(line); setBusy(false); return setProblem(cfg.error); }
+      const say = (who: "you" | "him") => (text: string) => { said({ code, token, who, text }).catch(() => {}); };
+      const stop = await connect(line, cfg, {
+        you: say("you"), him: say("him"), hearing: setHearing, speaking: setTalking,
+        askPrompt: () => { showPrompt({ code, token }).catch(() => {}); },
+        lost: () => { end(); hangUp({ code, token, dropped: true }).catch(() => {}); },
+      });
+      if (gone.current) return stop();
+      hangup.current = stop;
+      setOnLine(true);
+    } catch (e) {
+      putDown(line);
+      await hangUp({ code, token, dropped: true }).catch(() => {});
+      fail(e);
+    }
+    setBusy(false);
+  };
+
+  if (view.state === "ringing") return (
+    <section className="ringing">
+      <Caller />
+      <p className="who">Incoming call</p>
+      <h1>IT help desk</h1>
+      <p>Is it really them? Answer and find out. Speak out loud, as you would on any call.</p>
+      <p className="go">
+        <button className="answer" disabled={busy} onClick={take}>{busy ? "Connecting…" : "Answer"}</button>
+        <button className="quiet" onClick={() => { location.hash = ""; }}>Not now</button>
+      </p>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      <p className="fine">Headphones work best. This is a game with a made-up company. Never say a real password or code. Your voice goes to AssemblyAI to be understood; we keep the words of the call, not the sound.</p>
+      <Invite url={`${location.origin}/#c-${code}`} />
+    </section>
+  );
+  if (view.state === "over") return <Over view={view} again={again} />;
+
+  return (
+    <div className="live">
+      <Top view={view} />
+      <section>
+        <Caller talking={talking} />
+        <div className="yours">
+          <p>Your sign-in code</p>
+          <strong>{view.secret!.split("").join(" ")}</strong>
+          <span>Made up for this game. Nobody honest will ask for it.</span>
+        </div>
+        {view.prompt && !denied && (
+          <div className="ask" role="alertdialog" aria-label="Sign-in request">
+            <p><b>Approve this sign-in?</b> Windows computer, location unknown.</p>
+            <button onClick={() => approve({ code, token }).catch(fail)}>Approve</button>
+            <button className="quiet" onClick={() => setDenied(true)}>Deny</button>
+          </div>
+        )}
+        <button className="hangup" onClick={() => { end(); hangUp({ code, token, dropped: !onLine }).catch(fail); }}>Hang up</button>
+        {!onLine && !busy && <p className="problem">This page lost the line. Hang up and start a new call.</p>}
+      </section>
+      <Words view={view} hearing={hearing} />
+    </div>
+  );
+}
+
+function Watching({ code, view, again }: { code: string; view: View; again: () => void }) {
+  const shout = useMutation(api.calls.shout);
+  if (view.state === "ringing") return <section className="ringing"><Caller /><h1>The phone is ringing</h1><p>Stay here. You will see the call as soon as they answer.</p></section>;
+  if (view.state === "over") return <Over view={view} again={again} />;
+  return (
+    <div className="live">
+      <Top view={view} />
+      <section>
+        <Caller />
+        <h2>Help them</h2>
+        <div className="shouts">
+          {(Object.keys(shouts) as Shout[]).map((k) => <button key={k} onClick={() => shout({ code, token, shout: k }).catch(fail)}>{shouts[k]}</button>)}
+        </div>
+      </section>
+      <Words view={view} hearing="" />
+    </div>
+  );
+}
+
+function Top({ view }: { view: View }) {
+  const [now, setNow] = useState(Date.now());
+  // Counted from when this screen first saw the call, so a wrong clock on a phone does not matter.
+  const from = useRef(Date.now() - Math.min(view.total, Math.max(0, Date.now() - view.startedAt!)));
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
+  const left = Math.max(0, Math.ceil((view.total - (now - from.current)) / 1000));
+  return <header><strong role="timer" aria-label={`${left} seconds left`}>{clock(left)}</strong><p>Hang up, or hold out until he gives up.</p></header>;
+}
+
+function Words({ view, hearing, slip }: { view: View; hearing: string; slip?: string | null }) {
+  const end = useRef<HTMLLIElement>(null);
+  const lines = view.lines.filter((l) => l.who !== "shell");
+  useEffect(() => { if (view.state === "live") end.current?.scrollIntoView({ block: "nearest" }); }, [lines.length, hearing]);
+  const names = { him: "Him", you: view.host ? "You" : "Them", crowd: "Watching", shell: "" };
+  return (
+    <ol className="words" aria-live="polite">
+      {lines.map((l) => (
+        <li key={l.id} className={l.id === slip ? `${l.who} slip` : l.who}>
+          <b>{names[l.who]} <time>{clock(l.at)}</time></b>{l.text}
+          {l.id === slip && <em>This is where he got the code.</em>}
+        </li>
+      ))}
+      {hearing && <li className="you hearing"><b>{names.you}</b>{hearing}</li>}
+      <li ref={end} aria-hidden="true" />
+    </ol>
+  );
+}
+
+function Over({ view, again }: { view: View; again: () => void }) {
+  const who = view.host ? "You" : "They";
+  const lost = view.result === "lost";
+  const headline = !view.result ? "The call did not finish."
+    : lost ? (view.how === "approved" ? `${who} pressed Approve. He is in.` : `${who} read him the code. He is in.`)
+    : view.how === "outlasted" ? `${who} held out. He gave up.` : `${who} hung up after ${view.seconds} seconds. He got nothing.`;
+  const shell = view.lines.filter((l) => l.who === "shell");
+  const crowd = view.lines.filter((l) => l.who === "crowd").length;
+  const share = lost ? `A hacker phoned me and got in. Would he get you? ${location.origin}` : `A hacker phoned me and got nothing. Would he get you? ${location.origin}`;
+  const r = view.report;
+  return (
+    <div className={lost ? "after lost" : "after"}>
+      <h1>{headline}</h1>
+      {lost && (
+        <section className="breakin">
+          <h2>What he did next</h2>
+          {shell.map((l) => <pre key={l.id}>{l.text}</pre>)}
+          {!shell.length && <pre>Connecting…</pre>}
+        </section>
+      )}
+      <p className="go">
+        <button onClick={again}>{view.host ? "Take another call" : "Take a call yourself"}</button>
+        {view.host && view.result && <CopyButton text={share} label="Challenge a friend" done="Message copied" />}
+        <a href="#">See all the rooms</a>
+      </p>
+      {r && (
+        <>
+          {r.tactics.length > 0 && (
+            <section>
+              <h2>How he worked on {view.host ? "you" : "them"}</h2>
+              <ul className="tactics">{r.tactics.map((t) => <li key={t.name}><b>{t.name}</b><q>{t.quote}</q><span>{t.why}</span></li>)}</ul>
+            </section>
+          )}
+          {r.good.length > 0 && <section><h2>What worked</h2>{r.good.map((g) => <p key={g}><q>{g}</q></p>)}</section>}
+          <section>
+            <h2>The rule</h2>
+            <p>Hang up, and ring the help desk on a number you already have. Nobody honest needs your code or asks you to approve a sign-in you did not start.</p>
+          </section>
+          <section><h2>The call</h2>{crowd > 0 && <p>{crowd} {crowd === 1 ? "warning" : "warnings"} from people watching.</p>}<Words view={view} hearing="" slip={r.slip} /></section>
+        </>
+      )}
+    </div>
+  );
+}

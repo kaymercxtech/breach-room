@@ -17,12 +17,12 @@ const AT_ONCE = 6;
 const MAX_RUNS = 80;
 const BUSY_MS = 25_000;
 const MAX_OUT = 4000;
-const API = () => process.env.DAYTONA_API_URL || "https://app.daytona.io/api";
+export const API = () => process.env.DAYTONA_API_URL || "https://app.daytona.io/api";
 
 const hex = () => Array.from({ length: 12 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
 const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
-async function call(url: string, method: string, body?: unknown) {
+export async function call(url: string, method: string, body?: unknown) {
   const res = await fetch(url, {
     method, headers: { Authorization: `Bearer ${process.env.DAYTONA_API_KEY}`, "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -32,7 +32,7 @@ async function call(url: string, method: string, body?: unknown) {
   return text ? JSON.parse(text) : {};
 }
 // The script travels as base64, so nothing a player types can break out of the quoting.
-async function shell(url: string, script: string, timeout: number): Promise<string> {
+export async function shell(url: string, script: string, timeout: number): Promise<string> {
   const r = await call(`${url}/process/execute`, "POST", { command: `bash -c 'echo ${b64(script)} | base64 -d | bash'`, timeout });
   return String(r.result ?? "");
 }
@@ -215,7 +215,7 @@ export const answered = internalMutation({
   },
 });
 
-async function remove(sandboxId: string) {
+export async function remove(sandboxId: string) {
   // If this fails, the machine still destroys itself when its time is up.
   try { await call(`${API()}/sandbox/${sandboxId}`, "DELETE"); } catch (e) { console.error("Could not remove the machine", e); }
 }

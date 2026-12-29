@@ -35,6 +35,25 @@ export default defineSchema({
     playerName: v.string(),
     at: v.number(),
   }).index("by_room", ["roomId"]),
+  // "Hang Up": one person takes the hacker's call, anyone with the link watches.
+  calls: defineTable({
+    code: v.string(),
+    token: v.string(), // whoever is taking the call
+    secret: v.string(), // the made-up sign-in code he is after
+    state: v.union(v.literal("ringing"), v.literal("live"), v.literal("over")),
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    promptAt: v.optional(v.number()), // when the Approve button appeared
+    result: v.optional(v.union(v.literal("won"), v.literal("lost"))),
+    how: v.optional(v.union(v.literal("code"), v.literal("approved"), v.literal("hung"), v.literal("outlasted"), v.literal("failed"))),
+  }).index("by_code", ["code"]),
+  callLines: defineTable({
+    callId: v.id("calls"),
+    at: v.number(), // seconds into the call
+    who: v.union(v.literal("him"), v.literal("you"), v.literal("crowd"), v.literal("shell")),
+    text: v.string(),
+    by: v.optional(v.string()), // which watcher shouted, so one person cannot flood the call
+  }).index("by_call", ["callId"]),
   // Attack-and-defend room: the pretend network, and what each side typed.
   matches: defineTable({ roomId: v.id("rooms"), world: worldValidator }).index("by_room", ["roomId"]),
   boxes: defineTable({ roomId: v.id("rooms"), box: boxValidator }).index("by_room", ["roomId"]),

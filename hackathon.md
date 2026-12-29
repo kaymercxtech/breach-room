@@ -23,4 +23,7 @@
 - Added a one-minute demo video (`public/demo.mp4`), filmed from the game on a local Convex backend, narrated with Kokoro.
 - Added a link preview (description and picture) and put the live link, demo and tools used at the top of the README.
 
+## 29 December 2026
+- Hang Up: a spoken phone call with a hacker (AssemblyAI Voice Agent), watched live by others through Convex, ending in a break-in on a throwaway Daytona machine and a quote-by-quote receipt. Tested with two browsers against a local stand-in for the voice service; not yet tried with the real one.
+
 Live URL: https://breach-room-five.vercel.app
