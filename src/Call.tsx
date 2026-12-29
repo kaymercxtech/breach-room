@@ -3,26 +3,26 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import QRCode from "qrcode";
 import { api } from "../convex/_generated/api";
 import { callers, jobs, shouts, type Shout } from "../convex/callrules";
-import { Mask } from "./Hacker";
+import Face from "./Face";
 import { connect, pickUp, putDown, ring } from "./phone";
 import { CopyButton, clock, fail, token } from "./shared";
 
 type View = NonNullable<NonNullable<ReturnType<typeof useQuery<typeof api.calls.view>>>>;
 
-// The drawing shows at once; the 3D caller takes its place when he has loaded, if this device can draw him.
+// The picture shows at once; the 3D caller takes its place when he has loaded, if this device can draw him.
 const Face3D = lazy(() => import("./Caller3D"));
 const Caller = ({ talking, tense, still }: { talking?: boolean; tense?: boolean; still?: boolean }) => {
   const [ready, setReady] = useState(false);
   const plain = still || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   return (
     <div className={ready ? "face3d ready" : "face3d"}>
-      <svg className={talking ? "caller talking" : "caller"} viewBox="180 215 720 800" role="img" aria-label="The caller"><Mask /></svg>
+      <Face who="intruder" name="the caller" talking={!!talking} />
       {!plain && <Suspense fallback={null}><Fallback><Face3D tense={tense} onReady={setReady} /></Fallback></Suspense>}
     </div>
   );
 };
 
-// If the 3D code or file cannot be fetched, the call carries on with the drawing.
+// If the 3D code or file cannot be fetched, the call carries on with the picture.
 class Fallback extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
