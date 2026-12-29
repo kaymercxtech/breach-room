@@ -64,4 +64,4 @@ https://inforegulator.org.za/wp-content/uploads/2025/08/Fact-Sheet-on-security-c
 
 The caller is one of three (IT help desk, bank fraud team or finance director), all made up. A good defence is to hang up and ring the number in the company directory.
 
-The caller on screen is an original 3D character made in VRoid Studio and drawn in the browser with three.js and three-vrm. His mouth follows the loudness of the live voice.
+The caller on screen is an original 3D character made in VRoid Studio and drawn in the browser with three.js and three-vrm. His mouth follows the loudness of the live voice. The other characters are originals made in VRoid Studio too, shown as still pictures.
